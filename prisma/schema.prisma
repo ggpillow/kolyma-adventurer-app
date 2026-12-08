@@ -1,0 +1,568 @@
+// Схема базы данных «Колымский приключенец»
+// Основана на правилах настольной игры
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────
+// ПЕРЕЧИСЛЕНИЯ
+// ─────────────────────────────────────────────
+
+enum SessionStatus {
+  LOBBY
+  PLAYING
+  FINISHED
+  ABANDONED
+}
+
+enum GamePhase {
+  ADVENTURE
+  HEROES
+  PURSUERS
+}
+
+enum ParticipantRole {
+  CREATOR
+  PLAYER
+}
+
+enum TileColor {
+  GREEN
+  YELLOW
+  ORANGE
+  RED
+}
+
+enum EnemyType {
+  WEAK
+  DANGEROUS
+}
+
+enum CardKind {
+  RESOURCE
+  WATER
+  ITEM
+  TREASURE
+}
+
+enum EffectType {
+  POSITIVE
+  NEGATIVE
+}
+
+enum EncounterKind {
+  ENEMY
+  ANCIENT
+}
+
+enum EncounterStatus {
+  ACTIVE
+  VICTORY
+  DEFEAT
+  FLED
+}
+
+// ─────────────────────────────────────────────
+// ОБЩИЕ СПРАВОЧНИКИ
+// ─────────────────────────────────────────────
+
+model Effect {
+  id          String     @id @default(cuid())
+  name        String
+  description String
+  type        EffectType
+
+  items     Item[]
+  treasures Treasure[]
+  events    EventCard[]
+
+  @@index([type])
+}
+
+model Resource {
+  id          String  @id @default(cuid())
+  name        String  @unique
+  description String?
+  /// «Мусор» заменяет один недостающий ресурс при крафте
+  isJoker     Boolean @default(false)
+
+  ingredients    RecipeIngredient[]
+  inventoryCards InventoryCard[]
+}
+
+model Item {
+  id          String  @id @default(cuid())
+  name        String  @unique
+  description String?
+  /// Сколько использований выдерживает. 0 = не изнашивается
+  durability  Int     @default(1)
+  /// Рюкзак: +3 к грузоподъёмности, второй не складывается
+  isBackpack  Boolean @default(false)
+  /// Применение не тратит действие (рюкзак, накидка, оберег)
+  freeToUse   Boolean @default(false)
+  /// Работает только на тайлах с водоёмом
+  needsWater  Boolean @default(false)
+
+  effectId String?
+  effect   Effect? @relation(fields: [effectId], references: [id], onDelete: SetNull)
+
+  recipe         Recipe?
+  inventoryCards InventoryCard[]
+  startingFor    Character[]     @relation("StartingItem")
+
+  @@index([isBackpack])
+}
+
+model Treasure {
+  id          String  @id @default(cuid())
+  name        String  @unique
+  description String?
+  /// Ценности, восстанавливающие здоровье или энергию,
+  /// сбрасываются после первого использования
+  singleUse   Boolean @default(true)
+
+  effectId String?
+  effect   Effect? @relation(fields: [effectId], references: [id], onDelete: SetNull)
+
+  inventoryCards InventoryCard[]
+}
+
+model Recipe {
+  id           String @id @default(cuid())
+  resultItemId String @unique
+  /// Крафт стоит 1 единицу энергии + 1 действие
+  energyCost   Int    @default(1)
+
+  resultItem  Item               @relation(fields: [resultItemId], references: [id], onDelete: Cascade)
+  ingredients RecipeIngredient[]
+}
+
+model RecipeIngredient {
+  id         String @id @default(cuid())
+  recipeId   String
+  resourceId String
+  quantity   Int    @default(1)
+
+  recipe   Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  resource Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([recipeId, resourceId])
+}
+
+model Enemy {
+  id              String    @id @default(cuid())
+  name            String
+  type            EnemyType
+  /// Итоговое здоровье = healthPerPlayer × число игроков
+  healthPerPlayer Int       @default(1)
+  /// «НЕЧТО»: здоровье от минимального здоровья в группе
+  isNameless      Boolean   @default(false)
+  reward          String?
+  description     String?
+
+  adventureId String?
+  adventure   Adventure? @relation(fields: [adventureId], references: [id], onDelete: SetNull)
+
+  encounters Encounter[]
+
+  @@index([type])
+}
+
+model EventCard {
+  id        String  @id @default(cuid())
+  title     String
+  text      String
+  targetAll Boolean @default(false)
+
+  adventureId String?
+  adventure   Adventure? @relation(fields: [adventureId], references: [id], onDelete: SetNull)
+
+  effectId String?
+  effect   Effect? @relation(fields: [effectId], references: [id], onDelete: SetNull)
+
+  @@index([adventureId])
+}
+
+// ─────────────────────────────────────────────
+// ПРИКЛЮЧЕНИЕ
+// ─────────────────────────────────────────────
+
+model Adventure {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  title       String
+  description String?
+  difficulty  Int     @default(1)
+  minPlayers  Int     @default(2)
+  maxPlayers  Int     @default(5)
+  /// Сколько жетонов привала нужно собрать
+  campsiteCount Int   @default(3)
+
+  schemeImageUrl String?
+  schemeNotes    String?
+
+  paragraphs Paragraph[]
+  endings    Ending[]
+  epigraphs  Epigraph[]
+  ancients   AncientCard[]
+  enemies    Enemy[]
+  events     EventCard[]
+  sessions   Session[]
+}
+
+model Paragraph {
+  id          String  @id @default(cuid())
+  adventureId String
+  /// Номер, напечатанный на тайле
+  number      Int
+  /// Символ истории рядом с номером
+  storySymbol String?
+  title       String?
+  text        String
+
+  adventure Adventure @relation(fields: [adventureId], references: [id], onDelete: Cascade)
+  choices   Choice[]
+
+  @@unique([adventureId, number])
+  @@index([adventureId])
+}
+
+/// nextNumber — номер абзаца, а не id: номера напечатаны в книге
+model Choice {
+  id          String @id @default(cuid())
+  paragraphId String
+  label       String
+  nextNumber  Int?
+  order       Int    @default(0)
+
+  paragraph Paragraph @relation(fields: [paragraphId], references: [id], onDelete: Cascade)
+
+  votes     Vote[]
+  decisions Decision[]
+
+  @@index([paragraphId])
+}
+
+model Ending {
+  id          String  @id @default(cuid())
+  adventureId String
+  number      Int
+  title       String
+  text        String
+  isVictory   Boolean @default(false)
+
+  adventure Adventure @relation(fields: [adventureId], references: [id], onDelete: Cascade)
+
+  @@unique([adventureId, number])
+}
+
+model Epigraph {
+  id          String  @id @default(cuid())
+  adventureId String?
+  text        String
+  author      String?
+  order       Int     @default(0)
+
+  adventure Adventure? @relation(fields: [adventureId], references: [id], onDelete: SetNull)
+
+  @@index([adventureId])
+}
+
+/// Карта Древнего — финальный противник приключения
+model AncientCard {
+  id          String  @id @default(cuid())
+  adventureId String
+  name        String
+  health      Int?
+  description String
+
+  adventure Adventure @relation(fields: [adventureId], references: [id], onDelete: Cascade)
+
+  encounters Encounter[]
+
+  @@index([adventureId])
+}
+
+// ─────────────────────────────────────────────
+// ПЕРСОНАЖИ
+// ─────────────────────────────────────────────
+
+model Character {
+  id               String  @id @default(cuid())
+  name             String  @unique
+  role             String?
+  bio              String?
+  maxHealth        Int     @default(10)
+  maxEnergy        Int     @default(10)
+  /// Сколько карт можно держать на руке
+  carryingCapacity Int     @default(5)
+  skills           String?
+
+  startingItemId String?
+  startingItem   Item? @relation("StartingItem", fields: [startingItemId], references: [id], onDelete: SetNull)
+
+  states   CharacterState[]
+  thoughts CharacterThought[]
+}
+
+model CharacterThought {
+  id          String     @id @default(cuid())
+  characterId String
+  text        String
+  phase       GamePhase?
+  minRound    Int        @default(1)
+
+  character Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@index([characterId])
+}
+
+// ─────────────────────────────────────────────
+// ПАРТИЯ
+// ─────────────────────────────────────────────
+
+model Session {
+  id          String        @id @default(cuid())
+  code        String        @unique
+  adventureId String
+  status      SessionStatus @default(LOBBY)
+
+  round Int       @default(1)
+  phase GamePhase @default(ADVENTURE)
+
+  /// Чей сейчас жетон лидера — номер места за столом
+  leaderSeat Int @default(0)
+
+  /// Какой абзац открыт сейчас
+  currentParagraphNo Int?
+
+  /// Сколько жетонов привала собрано
+  campsitesCollected Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  adventure    Adventure        @relation(fields: [adventureId], references: [id])
+  participants Participant[]
+  characters   CharacterState[]
+  cards        InventoryCard[]
+  votes        Vote[]
+  decisions    Decision[]
+  timeline     TimelineEntry[]
+  encounters   Encounter[]
+  pursuers     PursuerToken[]
+
+  @@index([status])
+}
+
+model Participant {
+  id        String          @id @default(cuid())
+  sessionId String
+  name      String
+  seat      Int
+  role      ParticipantRole @default(PLAYER)
+
+  /// Вход без регистрации: хранится в localStorage браузера
+  token      String   @unique
+  connected  Boolean  @default(false)
+  lastSeenAt DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  characters CharacterState[]
+  cards      InventoryCard[]
+  votes      Vote[]
+  decisions  Decision[]       @relation("DecisionsMade")
+  attacks    EncounterAttack[]
+
+  @@unique([sessionId, seat])
+  @@index([sessionId])
+}
+
+model CharacterState {
+  id            String @id @default(cuid())
+  sessionId     String
+  participantId String
+  characterId   String
+
+  health Int
+  energy Int
+  /// 3 травмы — персонаж выбывает
+  traumas    Int     @default(0)
+  eliminated Boolean @default(false)
+  eliminationReason String?
+
+  hasBackpack Boolean @default(false)
+
+  /// Остаток действий в этом круге. Правило: не более 2
+  actionsLeft  Int     @default(2)
+  /// Обмен разрешён один раз за ход
+  exchangeUsed Boolean @default(false)
+
+  session     Session     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  participant Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  character   Character   @relation(fields: [characterId], references: [id])
+
+  attacks EncounterAttack[]
+
+  @@unique([sessionId, characterId])
+  @@index([sessionId])
+  @@index([participantId])
+}
+
+/// Карта на руке: ресурс, вода, предмет или ценность
+model InventoryCard {
+  id            String   @id @default(cuid())
+  sessionId     String
+  participantId String
+  kind          CardKind
+
+  resourceId String?
+  itemId     String?
+  treasureId String?
+
+  durabilityLeft Int?
+  consumed       Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  session     Session     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  participant Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  resource    Resource?   @relation(fields: [resourceId], references: [id], onDelete: SetNull)
+  item        Item?       @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  treasure    Treasure?   @relation(fields: [treasureId], references: [id], onDelete: SetNull)
+
+  @@index([participantId])
+  @@index([sessionId])
+}
+
+/// Совещательный голос. На решение не влияет автоматически
+model Vote {
+  id            String   @id @default(cuid())
+  sessionId     String
+  participantId String
+  paragraphNo   Int
+  choiceId      String
+  createdAt     DateTime @default(now())
+
+  session     Session     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  participant Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  choice      Choice      @relation(fields: [choiceId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, paragraphNo, participantId])
+  @@index([sessionId, paragraphNo])
+}
+
+/// Окончательное решение лидера
+model Decision {
+  id          String   @id @default(cuid())
+  sessionId   String
+  round       Int
+  paragraphNo Int
+  choiceId    String
+  /// Кто нажал «Решено» — лидер меняется каждый круг
+  decidedById String
+  createdAt   DateTime @default(now())
+
+  session   Session     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  choice    Choice      @relation(fields: [choiceId], references: [id], onDelete: Cascade)
+  decidedBy Participant @relation("DecisionsMade", fields: [decidedById], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, round, paragraphNo])
+  @@index([sessionId])
+}
+
+model TimelineEntry {
+  id          String    @id @default(cuid())
+  sessionId   String
+  round       Int
+  phase       GamePhase
+  paragraphNo Int?
+  note        String?
+  createdAt   DateTime  @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+// ─────────────────────────────────────────────
+// БОЙ И ПРЕСЛЕДОВАТЕЛИ
+// ─────────────────────────────────────────────
+
+model Encounter {
+  id        String          @id @default(cuid())
+  sessionId String
+  kind      EncounterKind
+  status    EncounterStatus @default(ACTIVE)
+  /// Сколько здоровья осталось у противника
+  healthRemaining Int
+  round           Int
+
+  enemyId   String?
+  ancientId String?
+
+  createdAt DateTime @default(now())
+
+  session Session      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  enemy   Enemy?       @relation(fields: [enemyId], references: [id], onDelete: SetNull)
+  ancient AncientCard? @relation(fields: [ancientId], references: [id], onDelete: SetNull)
+
+  attacks EncounterAttack[]
+
+  @@index([sessionId, status])
+}
+
+model EncounterAttack {
+  id               String @id @default(cuid())
+  encounterId      String
+  participantId    String
+  characterStateId String?
+
+  white Int
+  black Int
+
+  damageToEnemy     Int @default(0)
+  damageToCharacter Int @default(0)
+
+  createdAt DateTime @default(now())
+
+  encounter      Encounter      @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  participant    Participant    @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  characterState CharacterState? @relation(fields: [characterStateId], references: [id], onDelete: SetNull)
+
+  @@index([encounterId])
+}
+
+/// Жетон преследователя на поле
+model PursuerToken {
+  id        String  @id @default(cuid())
+  sessionId String
+  label     String?
+  /// Где стоит: привал, выход, конкретный тайл
+  locationNote String?
+  active    Boolean @default(true)
+
+  createdAt DateTime @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+model DiscoveredRecipe {
+  id           String   @id @default(cuid())
+  sessionId    String
+  recipeKey    String
+  discoveredBy String
+  createdAt    DateTime @default(now())
+
+  @@unique([sessionId, recipeKey])
+  @@index([sessionId])
+}

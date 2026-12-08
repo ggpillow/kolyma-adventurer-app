@@ -1,26 +1,190 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-deep:    #0b1016;
+  --color-surface: #131a22;
+  --color-raised:  #1a232c;
+  --color-edge:    #243040;
+
+  --color-bone:    #e9eef1;
+  --color-smoke:   #93a0ac;
+  --color-ash:     #74828f;
+
+  --color-ice:     #96b8b4;
+  --color-glow:    #b7d1cd;
+  --color-copper:  #c4855a;
+  --color-health:  #c05b4c;
+  --color-energy:  #d08a3e;
+
+  --font-ui:      var(--font-inter);
+  --font-heading: var(--font-tight);
+  --font-story:   var(--font-serif);
+
+  --radius-shell: 20px;
+  --radius-card:  16px;
+  --radius-btn:   12px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@layer base {
+  html {
+    color-scheme: dark;
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  body {
+    background-color: var(--color-deep);
+    background-image: radial-gradient(
+      120% 60% at 50% 0%,
+      rgb(150 184 180 / 0.07),
+      transparent 60%
+    );
+    background-attachment: fixed;
+    color: var(--color-bone);
+    font-family: var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: rgb(150 184 180 / 0.25);
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@utility label-caps {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-ash);
+}
+
+@utility edge-cold {
+  box-shadow: inset 0 1px 0 rgb(183 209 205 / 0.06);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Позицию задаёт сам элемент: absolute или relative */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.screen-in {
+  animation: screen-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sheet-in {
+  animation: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-in,
+  .sheet-in {
+    animation: none;
+  }
+}
+
+@keyframes hero-develop {
+  from {
+    filter: blur(12px) brightness(1.9) saturate(0.2);
+    opacity: 0.3;
+    transform: scale(1.03);
+  }
+  to {
+    filter: none;
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes hero-stamp {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-26deg) scale(1.6);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(-13deg) scale(1);
+  }
+}
+
+@keyframes hero-glow {
+  0%,
+  100% {
+    box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.8), 0 0 0 0 rgba(140, 200, 220, 0);
+  }
+  50% {
+    box-shadow: 0 22px 46px -16px rgba(0, 0, 0, 0.85), 0 0 22px -4px rgba(140, 200, 220, 0.35);
+  }
+}
+
+.hero-develop {
+  animation: hero-develop 720ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+
+.hero-stamp {
+  animation: hero-stamp 240ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.hero-glow {
+  animation: hero-glow 4.5s ease-in-out infinite;
+}
+
+/* Поляроидная рамка: только светлая полоса снизу для имени */
+.polaroid-back {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      to top,
+      rgba(243, 236, 221, 0.92) 0%,
+      rgba(243, 236, 221, 0.8) 4%,
+      rgba(243, 236, 221, 0.35) 8%,
+      transparent 12%
+    );
+  box-shadow: inset 0 0 0 1px rgba(243, 236, 221, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-develop,
+  .hero-stamp,
+  .hero-glow {
+    animation: none;
+  }
 }
