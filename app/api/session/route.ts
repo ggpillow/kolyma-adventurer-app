@@ -51,25 +51,31 @@ async function resolveCharacter(hero: Hero) {
   return created.id
 }
 
+function seatFromItem(item: Loose, index: number): SeatInput {
+  return {
+    name: str(item.name) || `Игрок ${index + 1}`,
+    heroId: str(item.heroId ?? item.characterId ?? item.hero) || null,
+  }
+}
+
+function seatsFromArray(raw: unknown[]): SeatInput[] {
+  return raw
+    .filter((item): item is Loose => Boolean(item) && typeof item === "object")
+    .map((item, index) => seatFromItem(item, index))
+}
+
+function seatFromSingle(body: Loose): SeatInput | null {
+  const heroId = str(body.heroId ?? body.characterId)
+  if (!heroId) return null
+  return { name: str(body.name) || "Игрок 1", heroId }
+}
+
 function collectSeats(body: Loose | null): SeatInput[] {
   const raw = body?.players ?? body?.participants
+  if (Array.isArray(raw)) return seatsFromArray(raw)
 
-  if (Array.isArray(raw)) {
-    return raw
-      .filter((item) => item && typeof item === "object")
-      .map((item, index) => {
-        const seat = item as Loose
-        return {
-          name: str(seat.name) || `Игрок ${index + 1}`,
-          heroId: str(seat.heroId ?? seat.characterId ?? seat.hero) || null,
-        }
-      })
-  }
-
-  const heroId = str(body?.heroId ?? body?.characterId)
-  if (!heroId) return []
-
-  return [{ name: str(body?.name) || "Игрок 1", heroId }]
+  const single = body ? seatFromSingle(body) : null
+  return single ? [single] : []
 }
 
 export async function POST(request: Request) {
@@ -81,7 +87,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: "Выберите героя" }, { status: 400 })
     }
     if (seats.length > MAX_PLAYERS_PER_SESSION) {
-      return NextResponse.json({ message: "За столом не больше ${MAX_PLAYERS_PER_SESSION} игроков" }, { status: 400 })
+      return NextResponse.json(
+        { message: `За столом не больше ${MAX_PLAYERS_PER_SESSION} игроков` },
+        { status: 400 },
+      )
     }
 
     const heroes = seats.map((seat) => heroByRef(seat.heroId))
