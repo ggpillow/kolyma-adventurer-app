@@ -1,16 +1,37 @@
 import "dotenv/config"
 import { PrismaClient } from "../app/generated/prisma/client"
-import { PrismaPg } from "@prisma/adapter-pg"
+import { createPrismaAdapter } from "../lib/db/adapter"
 
-const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL })
+const ADVENTURE_SLUG = "demo"
+
+const adapter = createPrismaAdapter(process.env.DATABASE_URL!)
 const prisma = new PrismaClient({ adapter })
 
-async function main() {
-  await prisma.adventure.deleteMany({ where: { slug: "demo" } })
+type Adventure = Awaited<ReturnType<typeof prisma.adventure.create>>
 
+// Чистит справочники, не привязанные к приключению.
+// Character не трогаем: на него ссылается CharacterState из партий,
+// поэтому персонажей обновим ниже через upsert по имени.
+async function resetReferenceTables(): Promise<void> {
+  await prisma.recipeIngredient.deleteMany({})
+  await prisma.recipe.deleteMany({})
+  await prisma.item.deleteMany({})
+  await prisma.resource.deleteMany({})
+  await prisma.treasure.deleteMany({})
+}
+
+// Удаляет приключение и всё поддерево (эпиграф, параграфы, выборы,
+// врагов, древние карты, события, финалы) — каскад на уровне схемы.
+async function resetAdventure(): Promise<void> {
+  await prisma.adventure.deleteMany({ where: { slug: ADVENTURE_SLUG } })
+}
+
+// Создаёт приключение и его эпиграф. Возвращает приключение для
+// использования в дочерних сущностях.
+async function seedAdventure(): Promise<Adventure> {
   const adventure = await prisma.adventure.create({
     data: {
-      slug: "demo",
+      slug: ADVENTURE_SLUG,
       title: "Демо-приключение",
       description: "Черновая история для проверки механик",
       difficulty: 1,
@@ -32,9 +53,14 @@ async function main() {
     },
   })
 
+  return adventure
+}
+
+// Параграфы истории и выборы между ними.
+async function seedStory(adventureId: string): Promise<void> {
   const p1 = await prisma.paragraph.create({
     data: {
-      adventureId: adventure.id,
+      adventureId,
       number: 1,
       storySymbol: "A",
       title: "Берег",
@@ -53,7 +79,7 @@ async function main() {
 
   const p2 = await prisma.paragraph.create({
     data: {
-      adventureId: adventure.id,
+      adventureId,
       number: 2,
       storySymbol: "A",
       title: "Костёр",
@@ -71,14 +97,14 @@ async function main() {
   await prisma.paragraph.createMany({
     data: [
       {
-        adventureId: adventure.id,
+        adventureId,
         number: 3,
         storySymbol: "A",
         title: "Холод",
         text: "Без привала холод добирается до каждого. Каждый теряет 1 здоровье.",
       },
       {
-        adventureId: adventure.id,
+        adventureId,
         number: 4,
         storySymbol: "B",
         title: "Тропа",
@@ -86,7 +112,10 @@ async function main() {
       },
     ],
   })
+}
 
+// Ресурсы, предметы и рецепты для крафта.
+async function seedCrafting(): Promise<void> {
   const rope = await prisma.resource.create({ data: { name: "Верёвка" } })
   const cloth = await prisma.resource.create({ data: { name: "Тряпка" } })
   const nail = await prisma.resource.create({ data: { name: "Гвоздь" } })
@@ -122,7 +151,6 @@ async function main() {
   const harnessRecipe = await prisma.recipe.findFirst({
     where: { resultItemId: harness.id },
   })
-
   if (harnessRecipe) {
     await prisma.recipeIngredient.createMany({
       data: [
@@ -135,7 +163,6 @@ async function main() {
   const backpackRecipe = await prisma.recipe.findFirst({
     where: { resultItemId: backpack.id },
   })
-
   if (backpackRecipe) {
     await prisma.recipeIngredient.createMany({
       data: [
@@ -144,7 +171,10 @@ async function main() {
       ],
     })
   }
+}
 
+// Сокровища.
+async function seedTreasures(): Promise<void> {
   await prisma.treasure.create({
     data: {
       name: "Оберег",
@@ -159,40 +189,53 @@ async function main() {
       description: "Подсказывает направление к выходу",
     },
   })
+}
 
-  await prisma.character.createMany({
-    data: [
-      {
-        name: "Рогов",
-        role: "Проводник",
-        bio: "Бывалый охотник, знает тропы",
-        maxHealth: 10,
-        maxEnergy: 8,
-        carryingCapacity: 5,
-        skills: "Знает тропы: не теряется в лесу",
-      },
-      {
-        name: "Айна",
-        role: "Охотница",
-        maxHealth: 9,
-        maxEnergy: 10,
-        carryingCapacity: 4,
-        skills: "Меткий выстрел: +1 к атаке",
-      },
-      {
-        name: "Соколов",
-        role: "Геолог",
-        maxHealth: 8,
-        maxEnergy: 9,
-        carryingCapacity: 6,
-        skills: "Находит ресурсы чаще",
-      },
-    ],
-  })
+// Персонажи. Через upsert, потому что на Character ссылается CharacterState.
+// Если персонаж уже есть — не трогаем; если нет — создаём.
+async function seedCharacters(): Promise<void> {
+  const heroes = [
+    {
+      name: "Рогов",
+      role: "Проводник",
+      bio: "Бывалый охотник, знает тропы",
+      maxHealth: 10,
+      maxEnergy: 8,
+      carryingCapacity: 5,
+      skills: "Знает тропы: не теряется в лесу",
+    },
+    {
+      name: "Айна",
+      role: "Охотница",
+      maxHealth: 9,
+      maxEnergy: 10,
+      carryingCapacity: 4,
+      skills: "Меткий выстрел: +1 к атаке",
+    },
+    {
+      name: "Соколов",
+      role: "Геолог",
+      maxHealth: 8,
+      maxEnergy: 9,
+      carryingCapacity: 6,
+      skills: "Находит ресурсы чаще",
+    },
+  ]
 
-  const weakEnemy = await prisma.enemy.create({
+  for (const hero of heroes) {
+    await prisma.character.upsert({
+      where: { name: hero.name },
+      update: {},
+      create: hero,
+    })
+  }
+}
+
+// Враги, древняя карта, событие и финалы приключения.
+async function seedEncounters(adventureId: string): Promise<void> {
+  await prisma.enemy.create({
     data: {
-      adventureId: adventure.id,
+      adventureId,
       name: "Голодный волк",
       type: "WEAK",
       healthPerPlayer: 2,
@@ -200,10 +243,9 @@ async function main() {
       description: "Одиночный хищник, нападает из-за деревьев",
     },
   })
-
   await prisma.enemy.create({
     data: {
-      adventureId: adventure.id,
+      adventureId,
       name: "Хозяин тайги",
       type: "DANGEROUS",
       healthPerPlayer: 4,
@@ -211,10 +253,9 @@ async function main() {
       description: "Крупный зверь, не боится человека",
     },
   })
-
   await prisma.enemy.create({
     data: {
-      adventureId: adventure.id,
+      adventureId,
       name: "НЕЧТО",
       type: "DANGEROUS",
       healthPerPlayer: 1,
@@ -225,7 +266,7 @@ async function main() {
 
   await prisma.ancientCard.create({
     data: {
-      adventureId: adventure.id,
+      adventureId,
       name: "Древний холода",
       health: 20,
       description: "Финальный противник демо-приключения",
@@ -234,7 +275,7 @@ async function main() {
 
   await prisma.eventCard.create({
     data: {
-      adventureId: adventure.id,
+      adventureId,
       title: "Буря",
       text: "Все теряют по 1 энергии",
       targetAll: true,
@@ -244,14 +285,14 @@ async function main() {
   await prisma.ending.createMany({
     data: [
       {
-        adventureId: adventure.id,
+        adventureId,
         number: 1,
         title: "Никто не выжил",
         text: "Холод забрал всех.",
         isVictory: false,
       },
       {
-        adventureId: adventure.id,
+        adventureId,
         number: 2,
         title: "Выход найден",
         text: "Группа добирается до безопасной зоны.",
@@ -259,10 +300,23 @@ async function main() {
       },
     ],
   })
+}
+
+// Оркестратор. Только порядок шагов, никаких деталей.
+async function main(): Promise<void> {
+  await resetReferenceTables()
+  await resetAdventure()
+
+  const adventure = await seedAdventure()
+
+  await seedStory(adventure.id)
+  await seedCrafting()
+  await seedTreasures()
+  await seedCharacters()
+  await seedEncounters(adventure.id)
 
   console.log("Сид завершён")
   console.log("Приключение:", adventure.slug)
-  console.log("Слабый враг:", weakEnemy.name)
 }
 
 main()
