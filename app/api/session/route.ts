@@ -4,15 +4,11 @@ import { prisma } from "@/lib/prisma"
 import { heroByRef, type Hero } from "@/lib/content/characters"
 import { defaultAdventure } from "@/lib/server/adventure"
 import { MAX_PLAYERS_PER_SESSION } from "@/lib/game/rules"
+import { collectSeats, type Loose } from "@/lib/game/seats"
 
 export const dynamic = "force-dynamic"
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-
-type Loose = Record<string, unknown>
-type SeatInput = { name: string; heroId: string | null }
-
-const str = (value: unknown) => (typeof value === "string" ? value.trim() : "")
 
 function makeCode(length = 5) {
   let out = ""
@@ -49,33 +45,6 @@ async function resolveCharacter(hero: Hero) {
     select: { id: true },
   })
   return created.id
-}
-
-function seatFromItem(item: Loose, index: number): SeatInput {
-  return {
-    name: str(item.name) || `Игрок ${index + 1}`,
-    heroId: str(item.heroId ?? item.characterId ?? item.hero) || null,
-  }
-}
-
-function seatsFromArray(raw: unknown[]): SeatInput[] {
-  return raw
-    .filter((item): item is Loose => Boolean(item) && typeof item === "object")
-    .map((item, index) => seatFromItem(item, index))
-}
-
-function seatFromSingle(body: Loose): SeatInput | null {
-  const heroId = str(body.heroId ?? body.characterId)
-  if (!heroId) return null
-  return { name: str(body.name) || "Игрок 1", heroId }
-}
-
-function collectSeats(body: Loose | null): SeatInput[] {
-  const raw = body?.players ?? body?.participants
-  if (Array.isArray(raw)) return seatsFromArray(raw)
-
-  const single = body ? seatFromSingle(body) : null
-  return single ? [single] : []
 }
 
 export async function POST(request: Request) {
