@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { heroByRef, type Hero } from "@/lib/content/characters"
 import { defaultAdventure } from "@/lib/server/adventure"
+import { MAX_PLAYERS_PER_SESSION } from "@/lib/game/rules"
 
 export const dynamic = "force-dynamic"
 
@@ -79,8 +80,8 @@ export async function POST(request: Request) {
     if (seats.length === 0) {
       return NextResponse.json({ message: "Выберите героя" }, { status: 400 })
     }
-    if (seats.length > 5) {
-      return NextResponse.json({ message: "За столом не больше 5 игроков" }, { status: 400 })
+    if (seats.length > MAX_PLAYERS_PER_SESSION) {
+      return NextResponse.json({ message: "За столом не больше ${MAX_PLAYERS_PER_SESSION} игроков" }, { status: 400 })
     }
 
     const heroes = seats.map((seat) => heroByRef(seat.heroId))

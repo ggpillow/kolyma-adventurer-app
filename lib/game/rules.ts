@@ -4,6 +4,7 @@ export type EnemyType = "WEAK" | "DANGEROUS"
 export const MAX_TRAUMAS = 3
 export const ACTIONS_PER_TURN = 2
 export const BACKPACK_BONUS = 3
+export const MAX_PLAYERS_PER_SESSION = 5
 
 /** Цвет тайла зависит от числа собранных привалов */
 export function tileColorFor(campsitesCollected: number): TileColor {
