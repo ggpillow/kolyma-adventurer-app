@@ -136,3 +136,38 @@
 - **Решение:** при переходе к бете — унифицировать (сид читает героев из
   `lib/content/characters.ts`).
 - **Статус:** открыто, сознательно отложено.
+
+
+### R-06. 20 функций превышают порог цикломатической сложности — долг
+
+- **Где:** весь проект; правило `complexity: ["error", 10]` включено в
+  `eslint.config.mjs` (задача A).
+- **Симптом:** `npx eslint .` → **19 errors** `complexity` (без фикстуры).
+  Самые тяжёлые: `PlayScreen.tsx:13` — 74; `TableScreen.tsx:30` — 28;
+  `CraftScreen.tsx:18` — 18; `CharacterScreen.tsx:9` и `state.ts:89` — 17;
+  `SeatSwitcher.tsx:47` — 16; `fieldMap.ts:98`, `useItem`, `items.ts` — 14 ×3.
+- **Категория:** важное, **отложенное**. Задача A требует *включить* правило и
+  *доказать*, что оно режет, — не *уложиться* во весь проект. `PlayScreen`
+  один содержит 74 ветвления — это отдельная задача на день.
+- **Доказательство работы правила:** фикстура `lib/_probe-complexity.ts`
+  (11 ветвлений) → `complexity of 12. Maximum allowed is 10`. Удалена.
+- **План:** следующая задача — разбить `PlayScreen` (74) и `TableScreen` (28),
+  затем остальные. Цель — `eslint .` → 0 errors.
+- **Статус:** открыто, осознанно.
+
+### R-07. Прочие warnings линтера (7 штук)
+
+- `no-img-element` — 4 warning (`HeroPicker`, `Polaroid`, `QrCode` ×2): переход
+  на `next/image` отложен.
+- `no-unused-vars` — 3 warning (`items.ts`, `session.ts`, `DiceSheet`): один
+  неиспользуемый импорт в каждом. Правка на строку — при следующем заходе.
+- **Статус:** открыто, отложено.
+
+### R-08. 4 ошибки `tsc --noEmit` в UI-коде — долг
+
+- `LegendsScreen.tsx:107,109` — `adventure?.missing` не существует в `Adventure`.
+- `TableScreen.tsx:134` — `<LobbyView>` вызывается без обязательного `refresh`.
+- `lib/game/session.ts:4` — импорт `./tokens`, а файла `tokens.ts` нет.
+- **Категория:** важное, **отложенное**. Не входит в задачи A/B/C.
+- **План:** отдельная задача `fix(ui): LegendsScreen, TableScreen, tokens`.
+- **Статус:** открыто, осознанно.
