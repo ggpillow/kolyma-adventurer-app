@@ -1,7 +1,6 @@
 import { prisma } from "../prisma"
 import { GameError } from "./errors"
 import { generateParticipantToken, generateSessionCode } from "./codes"
-import { encodeParticipantToken } from "./tokens"
 
 const MAX_CODE_ATTEMPTS = 10
 

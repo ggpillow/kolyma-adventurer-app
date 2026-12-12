@@ -104,12 +104,6 @@ export function LegendsScreen({ snapshot }: { snapshot: Snapshot }) {
         )
       })}
 
-      {adventure?.missing ? (
-        <p className="rounded-[var(--radius-card)] border border-dashed border-copper/40 bg-copper/5 px-4 py-3 text-[12px] leading-relaxed text-copper">
-          {adventure.missing}
-        </p>
-      ) : null}
-
       <p className="text-[11px] leading-relaxed text-ash">
         Тексты — литературная обработка для игры, а не изложение традиции. У каждой записи указан источник.
       </p>

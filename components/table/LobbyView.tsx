@@ -24,7 +24,7 @@ export function LobbyView({
   localIds: string[]
   emit: (event: string, payload?: unknown) => void
   onLocalAdded: (seat: StoredSeat) => void
-  refresh: () => void | Promise<void>
+  refresh?: () => void | Promise<void>
 }) {
   const [adding, setAdding] = useState(false)
   const [slug, setSlug] = useState<string>(STORIES[0]?.slug ?? "")
@@ -66,7 +66,7 @@ export function LobbyView({
         return
       }
 
-      await refresh()
+      await refresh?.()
       emit("session:start")
     } catch {
       setError("Сервер не ответил")
