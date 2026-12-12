@@ -7,7 +7,72 @@ import { HeroPicker } from "@/components/create/HeroPicker"
 
 type Slot = { id: number; name: string; heroId: string | null }
 
+/** Ответ сервера — участник сессии */
+type StoredSeat = {
+  token: string
+  participantId: string
+  name: string
+  seat?: number
+}
+
+type CreateResponse = {
+  code?: string
+  message?: string
+  participants?: StoredSeat[]
+} | null
+
 const MAX_SEATS = 5
+
+/** Первый слот без героя. -1 — все выбраны. */
+function findFirstEmptyIndex(slots: Slot[]): number {
+  return slots.findIndex((slot) => !slot.heroId)
+}
+
+/** Сообщение об ошибке «пустой герой» по индексу слота. */
+function emptyHeroMessage(index: number): string {
+  return index === 0
+    ? "Сначала выберите героя себе"
+    : `Выберите героя для игрока ${index + 1}`
+}
+
+/** Имя игрока: указанное, иначе «Игрок N». */
+function playerName(slot: Slot, index: number, myName: string): string {
+  if (index === 0) return myName.trim() || "Игрок 1"
+  return slot.name.trim() || `Игрок ${index + 1}`
+}
+
+/** Тело запроса POST /api/session */
+function buildPlayersPayload(slots: Slot[], myName: string) {
+  return {
+    players: slots.map((slot, index) => ({
+      name: playerName(slot, index, myName),
+      heroId: slot.heroId,
+    })),
+  }
+}
+
+/** Отправляет запрос на создание партии. */
+async function submitSession(
+  payload: ReturnType<typeof buildPlayersPayload>,
+): Promise<{ ok: true; data: CreateResponse } | { ok: false; message: string }> {
+  try {
+    const response = await fetch("/api/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+
+    const data = (await response.json().catch(() => null)) as CreateResponse
+
+    if (!response.ok || !data?.code) {
+      return { ok: false, message: data?.message ?? `Сервер вернул ${response.status}` }
+    }
+
+    return { ok: true, data }
+  } catch {
+    return { ok: false, message: "Сервер не ответил" }
+  }
+}
 
 export function CreateWizard() {
   const router = useRouter()
@@ -53,41 +118,23 @@ export function CreateWizard() {
   async function create() {
     setError(null)
 
-    const empty = slots.findIndex((slot) => !slot.heroId)
+    const empty = findFirstEmptyIndex(slots)
     if (empty !== -1) {
       setActiveId(slots[empty].id)
-      setError(empty === 0 ? "Сначала выберите героя себе" : `Выберите героя для игрока ${empty + 1}`)
+      setError(emptyHeroMessage(empty))
       return
     }
 
     setBusy(true)
-
     try {
-      const response = await fetch("/api/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          players: slots.map((slot, index) => ({
-            name: slot.name.trim() || (index === 0 ? myName.trim() : "") || `Игрок ${index + 1}`,
-            heroId: slot.heroId,
-          })),
-        }),
-      })
+      const result = await submitSession(buildPlayersPayload(slots, myName))
 
-      const data = await response.json().catch(() => null)
-
-      if (!response.ok || !data?.code) {
-        setError(data?.message ?? `Сервер вернул ${response.status}`)
+      if (!result.ok) {
+        setError(result.message)
         return
       }
 
-      const seats = (data.participants ?? []) as {
-        participantId: string
-        seat: number
-        name: string
-        token: string
-      }[]
-
+      const seats = result.data?.participants ?? []
       if (seats.length === 0 || !seats[0]?.token) {
         setError("Сервер не вернул места игроков")
         return
@@ -95,13 +142,11 @@ export function CreateWizard() {
 
       seats.forEach((item, index) => {
         const stored = { token: item.token, participantId: item.participantId, name: item.name }
-        if (index === 0) saveSeat(data.code, stored)
-        else addSeat(data.code, stored)
+        if (index === 0) saveSeat(result.data!.code!, stored)
+        else addSeat(result.data!.code!, stored)
       })
 
-      router.push(`/table/${data.code}`)
-    } catch {
-      setError("Сервер не ответил")
+      router.push(`/table/${result.data!.code}`)
     } finally {
       setBusy(false)
     }
