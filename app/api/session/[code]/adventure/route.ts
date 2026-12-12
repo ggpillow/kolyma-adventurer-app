@@ -4,44 +4,78 @@ import { resolveAdventure } from "@/lib/server/adventure"
 
 export const dynamic = "force-dynamic"
 
-export async function POST(request: Request, { params }: { params: Promise<{ code: string }> }) {
-  const { code } = await params
-  const body = await request.json().catch(() => null)
+type Body = { token: string; slug: string }
 
-  const token = typeof body?.token === "string" ? body.token : ""
-  const slug = typeof body?.slug === "string" ? body.slug : ""
+function parseBody(raw: unknown): Body | null {
+  if (typeof raw !== "object" || raw === null) return null
 
-  if (!token || !slug) {
-    return NextResponse.json({ message: "Нужны токен и сюжет" }, { status: 400 })
-  }
+  const record = raw as Record<string, unknown>
+  const token = typeof record.token === "string" ? record.token : ""
+  const slug = typeof record.slug === "string" ? record.slug : ""
 
+  if (!token || !slug) return null
+  return { token, slug }
+}
+
+/** Загружает участника и проверяет права менять сюжет. */
+async function requireCreator(
+  token: string,
+  code: string,
+): Promise<
+  | { ok: true; participantId: string; sessionId: string; sessionCode: string }
+  | { ok: false; response: NextResponse }
+> {
   const participant = await prisma.participant.findUnique({
     where: { token },
     select: {
+      id: true,
       role: true,
       session: { select: { id: true, code: true, status: true } },
     },
   })
 
   if (!participant || participant.session.code !== code.toUpperCase()) {
-    return NextResponse.json({ message: "Чужое устройство" }, { status: 403 })
+    return { ok: false, response: NextResponse.json({ message: "Чужое устройство" }, { status: 403 }) }
   }
 
   if (participant.role !== "CREATOR") {
-    return NextResponse.json({ message: "Сюжет выбирает создатель партии" }, { status: 403 })
+    return {
+      ok: false,
+      response: NextResponse.json({ message: "Сюжет выбирает создатель партии" }, { status: 403 }),
+    }
   }
 
   if (participant.session.status !== "LOBBY") {
-    return NextResponse.json({ message: "Партия уже началась" }, { status: 409 })
+    return { ok: false, response: NextResponse.json({ message: "Партия уже началась" }, { status: 409 }) }
   }
 
-  const adventure = await resolveAdventure(slug)
+  return {
+    ok: true,
+    participantId: participant.id,
+    sessionId: participant.session.id,
+    sessionCode: participant.session.code,
+  }
+}
+
+export async function POST(request: Request, { params }: { params: Promise<{ code: string }> }) {
+  const { code } = await params
+  const raw = await request.json().catch(() => null)
+  const body = parseBody(raw)
+
+  if (!body) {
+    return NextResponse.json({ message: "Нужны токен и сюжет" }, { status: 400 })
+  }
+
+  const access = await requireCreator(body.token, code)
+  if (!access.ok) return access.response
+
+  const adventure = await resolveAdventure(body.slug)
   if (!adventure) {
-    return NextResponse.json({ message: `Сюжет «${slug}» не найден` }, { status: 404 })
+    return NextResponse.json({ message: `Сюжет «${body.slug}» не найден` }, { status: 404 })
   }
 
   await prisma.session.update({
-    where: { id: participant.session.id },
+    where: { id: access.sessionId },
     data: { adventureId: adventure.id },
   })
 
