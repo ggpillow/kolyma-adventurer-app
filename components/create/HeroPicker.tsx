@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ALCOHOL_NOTE, HEROES, type Hero } from "@/lib/content/characters"
 
@@ -7,6 +8,7 @@ const CARD_W = 264
 const STEP = 172
 const SWIPE = 56
 const STAGE_H = 340
+const EDGE_SHRINK = 0.22
 
 const CARD_RATIO = "400 / 470"
 const STATS_BOTTOM = "24%"
@@ -39,6 +41,27 @@ const ITEM_GLYPH: Record<string, string> = {
 }
 
 const glyph = (item: string | null) => (item ? ITEM_GLYPH[item] ?? "◆" : "—")
+
+/** Определяет, по какой оси идёт жест. 'none' — пока неясно. */
+function resolveAxis(
+  origin: { x: number; y: number; axis: "none" | "x" | "y" },
+  event: React.PointerEvent,
+): "none" | "x" | "y" {
+  if (origin.axis !== "none") return origin.axis
+
+  const dx = Math.abs(event.clientX - origin.x)
+  const dy = Math.abs(event.clientY - origin.y)
+
+  if (dx > dy && dx > 6) return "x"
+  if (dy > 8) return "y"
+  return "none"
+}
+
+/** Уменьшает сдвиг у края, чтобы карточка «не вылезала». */
+function pinchDragOffset(index: number, total: number, dx: number, EDGE: number): number {
+  const atEdge = (index === 0 && dx > 0) || (index === total - 1 && dx < 0)
+  return atEdge ? dx * EDGE : dx
+}
 
 export function HeroPicker({
   taken,
@@ -106,17 +129,12 @@ export function HeroPicker({
     if (!origin) return
 
     const dx = event.clientX - origin.x
-    const dy = event.clientY - origin.y
 
-    if (origin.axis === "none") {
-      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 6) origin.axis = "x"
-      else if (Math.abs(dy) > 8) origin.axis = "y"
-    }
+    origin.axis = resolveAxis(origin, event)
 
     if (origin.axis !== "x") return
 
-    const atEdge = (index === 0 && dx > 0) || (index === total - 1 && dx < 0)
-    setDrag(atEdge ? dx * 0.22 : dx)
+    setDrag(pinchDragOffset(index, total, dx, EDGE_SHRINK))
     travelled.current = Math.abs(dx)
   }
 
@@ -361,17 +379,17 @@ function HeroPhoto({ hero, active, busy }: { hero: Hero; active: boolean; busy: 
   }
 
   return (
-    <img
+    <Image
       src={`/${file}`}
       alt={hero.name}
+      fill
+      sizes="264px"
       draggable={false}
       onError={() => {
         console.warn("[hero-photo] нет файла:", `/${file}`, "· hero.id:", hero.id)
         setFailed(true)
       }}
-      className={["h-full w-full object-cover object-top", active ? "hero-develop" : "", tone].join(
-        " ",
-      )}
+      className={["object-cover object-top", active ? "hero-develop" : "", tone].join(" ")}
     />
   )
 }
