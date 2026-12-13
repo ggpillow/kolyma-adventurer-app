@@ -95,72 +95,175 @@ function levelOf(distance: number, max: number): 0 | 1 | 2 | 3 {
   return 3
 }
 
-function tryLayout(rng: Rng, tileCount: number, campCount: number, eventCount: number): FieldLayout | null {
-  const centers = growTiles(rng, tileCount)
-  if (centers.length < tileCount) return null
+// ─── Блок клеток на поле ─────────────────────────────────────────────
 
+type Block = {
+  raw: (Hex & { tile: number })[]
+  board: Set<string>
+  centers: Hex[]
+}
+
+/** Разворачивает центры тайлов в сет клеток + множество ключей поля. */
+function buildBlock(centers: Hex[]): Block {
   const raw: (Hex & { tile: number })[] = []
   centers.forEach((center, tile) => {
     raw.push({ ...center, tile })
     for (const step of AROUND) raw.push({ ...add(center, step), tile })
   })
+  return { raw, board: new Set(raw.map(hexKey)), centers }
+}
 
-  const board = new Set(raw.map(hexKey))
-  const tokens: Token[] = []
-  const free = (hex: Hex, gap: number) => tokens.every((token) => hexDistance(token, hex) >= gap)
+// ─── Стартовая клетка и уровни ──────────────────────────────────────
 
-  const start = shuffleWith(rng, raw.filter((cell) => cell.tile === 0))[0]
-  tokens.push({ q: start.q, r: start.r, kind: "start" })
+/** Кладёт стартовый токен и размечает уровни клеток по дистанции от старта. */
+function placeStart(rng: Rng, block: Block): { tokens: Token[]; cells: Cell[]; start: Hex } {
+  const start = shuffleWith(rng, block.raw.filter((cell) => cell.tile === 0))[0]
+  const tokens: Token[] = [{ q: start.q, r: start.r, kind: "start" }]
 
-  const fromStart = walkDistances(start, board)
+  const fromStart = walkDistances(start, block.board)
   const farthest = Math.max(...fromStart.values())
-  const cells: Cell[] = raw.map((cell) => ({
+  const cells: Cell[] = block.raw.map((cell) => ({
     ...cell,
     level: levelOf(fromStart.get(hexKey(cell)) ?? farthest, farthest),
   }))
 
-  const pursuer = shuffleWith(
-    rng,
-    cells.filter((cell) => (fromStart.get(hexKey(cell)) ?? 0) >= farthest * 0.75),
-  )[0]
-  if (!pursuer) return null
-  tokens.push({ q: pursuer.q, r: pursuer.r, kind: "pursuer" })
+  return { tokens, cells, start }
+}
 
+// ─── Преследователь ─────────────────────────────────────────────────
+
+/** Ставит преследователя в дальней трети поля (≥75% от максимальной дистанции). */
+function placePursuer(
+  rng: Rng,
+  cells: Cell[],
+  board: Set<string>,
+  start: Hex,
+): { pursuer: Token; farthest: number } | null {
+  const fromStart = walkDistances(start, board)
+  const farthest = Math.max(...fromStart.values())
+  const candidates = cells.filter(
+    (cell) => (fromStart.get(hexKey(cell)) ?? 0) >= farthest * 0.75,
+  )
+  const spot = shuffleWith(rng, candidates)[0]
+  if (!spot) return null
+  return { pursuer: { q: spot.q, r: spot.r, kind: "pursuer" }, farthest }
+}
+
+// ─── Лагеря ─────────────────────────────────────────────────────────
+
+/** Предикат «свободная точка под лагерь». Вынесен, чтобы убрать `&&` из места использования. */
+function isFreeCamp(start: Hex, pursuer: Hex, camps: Hex[]) {
+  return (cell: Hex) =>
+    hexDistance(cell, start) >= 4 &&
+    hexDistance(cell, pursuer) >= 3 &&
+    camps.every((camp) => hexDistance(camp, cell) >= 4)
+}
+
+/** Пытается поставить `campCount` лагерей, по одному на тайл, с зазором ≥4 и ≥3 от преследователя. */
+function placeCamps(
+  rng: Rng,
+  cells: Cell[],
+  centers: Hex[],
+  start: Hex,
+  pursuer: Hex,
+  campCount: number,
+): { camps: Hex[]; tokens: Token[] } | null {
   const camps: Hex[] = []
-  for (const tile of shuffleWith(rng, centers.map((_, index) => index).filter((index) => index > 0))) {
+  const tokens: Token[] = []
+  const tileOrder = shuffleWith(rng, centers.map((_, index) => index).filter((index) => index > 0))
+  const freeCamp = isFreeCamp(start, pursuer, camps)
+
+  for (const tile of tileOrder) {
     if (camps.length >= campCount) break
-    const spot = shuffleWith(rng, cells.filter((cell) => cell.tile === tile)).find(
-      (cell) =>
-        hexDistance(cell, start) >= 4 &&
-        hexDistance(cell, pursuer) >= 3 &&
-        camps.every((camp) => hexDistance(camp, cell) >= 4),
-    )
+    const spot = shuffleWith(rng, cells.filter((cell) => cell.tile === tile)).find(freeCamp)
     if (!spot) continue
     camps.push(spot)
     tokens.push({ q: spot.q, r: spot.r, kind: "camp" })
   }
-  if (camps.length < campCount) return null
 
+  if (camps.length < campCount) return null
+  return { camps, tokens }
+}
+
+// ─── События ────────────────────────────────────────────────────────
+
+/** Сначала по одному событию на каждый тайл 1..tileCount-1, потом добирает рандомно, пока не наберёт `eventCount`. */
+function placeEvents(
+  rng: Rng,
+  cells: Cell[],
+  tileCount: number,
+  tokens: Token[],
+  eventCount: number,
+): { tokens: Token[] } | null {
+  const free = (hex: Hex) => tokens.every((token) => hexDistance(token, hex) >= 2)
   let events = 0
-  for (let tile = 1; tile < centers.length; tile += 1) {
-    const spot = shuffleWith(rng, cells.filter((cell) => cell.tile === tile)).find((cell) => free(cell, 2))
+
+  for (let tile = 1; tile < tileCount; tile += 1) {
+    const spot = shuffleWith(rng, cells.filter((cell) => cell.tile === tile)).find(free)
     if (!spot) continue
     tokens.push({ q: spot.q, r: spot.r, kind: "event" })
     events += 1
   }
+
   for (const cell of shuffleWith(rng, cells)) {
     if (events >= eventCount) break
-    if (!free(cell, 2)) continue
+    if (!free(cell)) continue
     tokens.push({ q: cell.q, r: cell.r, kind: "event" })
     events += 1
   }
-  if (events < eventCount - 2) return null
 
+  if (events < eventCount - 2) return null
+  return { tokens }
+}
+
+// ─── Сборка ─────────────────────────────────────────────────────────
+
+function makeLayout(
+  cells: Cell[],
+  tokens: Token[],
+  start: Hex,
+  camps: Hex[],
+  board: Set<string>,
+  tileCount: number,
+): FieldLayout {
   const route = routeLength(start, camps, board)
   const target = tileCount * 2.4
   const balanced = route >= target * 0.75 && route <= target * 1.3
-
   return { cells, tokens, route, tiles: tileCount, balanced }
+}
+
+function tryLayout(rng: Rng, tileCount: number, campCount: number, eventCount: number): FieldLayout | null {
+  const centers = growTiles(rng, tileCount)
+  if (centers.length < tileCount) return null
+
+  const block = buildBlock(centers)
+  const start = placeStart(rng, block)
+
+  const pursuerResult = placePursuer(rng, start.cells, block.board, start.start)
+  if (!pursuerResult) return null
+
+  const campResult = placeCamps(
+    rng,
+    start.cells,
+    block.centers,
+    start.start,
+    pursuerResult.pursuer,
+    campCount,
+  )
+  if (!campResult) return null
+
+  const tokens = [...start.tokens, pursuerResult.pursuer, ...campResult.tokens]
+  const eventsResult = placeEvents(rng, start.cells, tileCount, tokens, eventCount)
+  if (!eventsResult) return null
+
+  return makeLayout(
+    start.cells,
+    eventsResult.tokens,
+    start.start,
+    campResult.camps,
+    block.board,
+    tileCount,
+  )
 }
 
 export function generateField(input: { seed: string; campsites: number; players: number }): FieldLayout {
