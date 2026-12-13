@@ -2,7 +2,7 @@
 
 import { useMemo } from "react"
 import type { Snapshot } from "@/lib/client/useTable"
-import { Polaroid } from "@/components/game/Polaroid"
+import { Polaroid } from "@/components/game/polaroid"
 import { heroByRef } from "@/lib/content/characters"
 import { memoryDeck } from "@/lib/content/memories"
 import { SkillWeakness } from "@/components/game/SkillWeaknes"

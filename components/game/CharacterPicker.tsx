@@ -1,6 +1,6 @@
 "use client"
 
-import { Polaroid } from "./Polaroid"
+import { Polaroid } from "@/components/game/polaroid"
 
 export type CharacterOption = {
   id: string
