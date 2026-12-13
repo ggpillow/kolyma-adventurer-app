@@ -5,6 +5,69 @@ import { useRouter } from "next/navigation"
 import { saveSeat } from "@/lib/client/storage"
 import { HeroPicker } from "@/components/create/HeroPicker"
 
+/** Тело POST /api/session/[code]/join */
+type JoinBody = {
+  name: string
+  heroId: string
+}
+
+/** Ответ сервера */
+type JoinResponse = {
+  code?: string
+  token?: string
+  participantId?: string
+  seat?: number
+  message?: string
+} | null
+
+/** Валидация формы. Возвращает текст ошибки или null, если всё ок. */
+function validateJoinForm(code: string, name: string, heroId: string | null): string | null {
+  if (code.trim().length < 4) return "Введите код партии"
+  if (!name.trim()) return "Введите имя"
+  if (!heroId) return "Выберите героя"
+  return null
+}
+
+/** Выполняет POST /join. Либо ok+data, либо сообщение об ошибке. */
+async function submitJoin(
+  code: string,
+  body: JoinBody,
+): Promise<{ ok: true; data: JoinResponse } | { ok: false; message: string }> {
+  try {
+    const response = await fetch(`/api/session/${code.trim().toUpperCase()}/join`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+
+    const data = (await response.json().catch(() => null)) as JoinResponse
+
+    if (!response.ok) {
+      return { ok: false, message: data?.message ?? `Сервер вернул ${response.status}` }
+    }
+
+    if (!data?.token || !data?.participantId) {
+      return { ok: false, message: "Сервер не вернул место игрока" }
+    }
+
+    return { ok: true, data }
+  } catch {
+    return { ok: false, message: "Сервер не ответил" }
+  }
+}
+
+/** Сохраняет токен устройства в localStorage. Возвращает код партии для навигации. */
+function persistSeat(data: JoinResponse, name: string): string | null {
+  if (!data?.code || !data.token || !data.participantId) return null
+
+  saveSeat(data.code, {
+    token: data.token,
+    participantId: data.participantId,
+    name: name.trim(),
+  })
+  return data.code
+}
+
 export default function JoinPage() {
   const router = useRouter()
 
@@ -26,40 +89,27 @@ export default function JoinPage() {
   async function submit() {
     setError(null)
 
-    if (code.trim().length < 4) return setError("Введите код партии")
-    if (!name.trim()) return setError("Введите имя")
-    if (!heroId) return setError("Выберите героя")
+    const validationError = validateJoinForm(code, name, heroId)
+    if (validationError) {
+      setError(validationError)
+      return
+    }
 
     setBusy(true)
-
     try {
-      const response = await fetch(`/api/session/${code.trim().toUpperCase()}/join`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim(), heroId }),
-      })
-
-      const data = await response.json().catch(() => null)
-
-      if (!response.ok) {
-        setError(data?.message ?? `Сервер вернул ${response.status}`)
+      const result = await submitJoin(code, { name: name.trim(), heroId: heroId! })
+      if (!result.ok) {
+        setError(result.message)
         return
       }
 
-      if (!data?.token || !data?.participantId) {
+      const targetCode = persistSeat(result.data, name)
+      if (!targetCode) {
         setError("Сервер не вернул место игрока")
         return
       }
 
-      saveSeat(data.code, {
-        token: data.token,
-        participantId: data.participantId,
-        name: name.trim(),
-      })
-
-      router.push(`/table/${data.code}`)
-    } catch {
-      setError("Сервер не ответил")
+      router.push(`/table/${targetCode}`)
     } finally {
       setBusy(false)
     }
