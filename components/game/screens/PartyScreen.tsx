@@ -4,7 +4,7 @@ import { useState } from "react"
 import type { Snapshot } from "@/lib/client/useTable"
 import { leaderOf } from "@/lib/client/leader"
 import { Icon } from "@/components/game/Icon"
-import { PolaroidThumb } from "@/components/game/Polaroid"
+import { PolaroidThumb} from "@/components/game/polaroid"
 import { LeaderPassSheet } from "@/components/game/LeaderPassSheet"
 
 export function PartyScreen({

@@ -3,7 +3,7 @@
 import type { Snapshot } from "@/lib/client/useTable"
 import { clockwiseFrom } from "@/lib/client/leader"
 import { Sheet } from "@/components/ui/Sheet"
-import { PolaroidThumb } from "./Polaroid"
+import { PolaroidThumb} from "@/components/game/polaroid"
 
 export function LeaderPassSheet({
   snapshot,

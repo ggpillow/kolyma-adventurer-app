@@ -5,7 +5,7 @@ import type { Snapshot } from "@/lib/client/useTable"
 import type { StoredSeat } from "@/lib/client/storage"
 import { getSeat } from "@/lib/client/storage"
 import { ADVENTURES } from "@/lib/content/adventures"
-import { PolaroidThumb } from "@/components/game/Polaroid"
+import { PolaroidThumb } from "@/components/game/polaroid"
 import { QrCode } from "@/components/game/QrCode"
 import { AddLocalPlayerSheet } from "@/components/game/AddLocalPlayerSheet"
 

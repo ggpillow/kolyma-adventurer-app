@@ -3,7 +3,7 @@
 import type { Snapshot } from "@/lib/client/useTable"
 import { leaderOf } from "@/lib/client/leader"
 import { Icon } from "./Icon"
-import { PolaroidThumb } from "./Polaroid"
+import { PolaroidThumb } from "@/components/game/polaroid"
 
 export function PartyAside({ snapshot, meId }: { snapshot: Snapshot; meId: string }) {
   const leader = leaderOf(snapshot)
