@@ -6,6 +6,19 @@ import { Button } from "@/components/ui/Button"
 
 const FACES = [1, 2, 3, 4, 5, 6]
 
+function faceClass(params: { chosen: boolean; active: boolean }): string {
+  const base = "flex h-11 items-center justify-center rounded-[10px] border text-[15px] tabular-nums transition"
+  if (params.chosen) return `${base} border-ice bg-ice/15 text-bone`
+  if (params.active) return `${base} border-edge bg-raised text-bone`
+  return `${base} border-edge bg-surface text-smoke hover:border-ice/40`
+}
+
+function nextActiveAfterPick(values: (number | null)[], current: number): number {
+  const free = values.findIndex((value) => value === null)
+  if (free === -1) return current
+  return free
+}
+
 export function DiceSheet({
   title,
   description,
@@ -24,13 +37,15 @@ export function DiceSheet({
 
   const ready = values.every((value) => value !== null)
 
-  function pick(face: number) {
+  function pick(row: number, face: number) {
     const next = [...values]
-    next[active] = face
+    next[row] = face
     setValues(next)
+    setActive(nextActiveAfterPick(next, row))
+  }
 
-    const free = next.findIndex((value) => value === null)
-    setActive(free === -1 ? active : free)
+  function submit() {
+    onSubmit(values.map((value) => value ?? 1))
   }
 
   return (
@@ -40,39 +55,20 @@ export function DiceSheet({
           <div key={label}>
             <div className="mb-2 flex items-center justify-between">
               <span className="label-caps">{label}</span>
-              <span className="text-[13px] tabular-nums text-bone">
-                {values[row] ?? "—"}
-              </span>
+              <span className="text-[13px] tabular-nums text-bone">{values[row] ?? "—"}</span>
             </div>
 
             <div className="grid grid-cols-6 gap-1.5">
-              {FACES.map((face) => {
-                const chosen = values[row] === face
-                return (
-                  <button
-                    key={face}
-                    type="button"
-                    onClick={() => {
-                      setActive(row)
-                      const next = [...values]
-                      next[row] = face
-                      setValues(next)
-                      const free = next.findIndex((value) => value === null)
-                      if (free !== -1) setActive(free)
-                    }}
-                    className={[
-                      "flex h-11 items-center justify-center rounded-[10px] border text-[15px] tabular-nums transition",
-                      chosen
-                        ? "border-ice bg-ice/15 text-bone"
-                        : active === row
-                          ? "border-edge bg-raised text-bone"
-                          : "border-edge bg-surface text-smoke hover:border-ice/40",
-                    ].join(" ")}
-                  >
-                    {face}
-                  </button>
-                )
-              })}
+              {FACES.map((face) => (
+                <button
+                  key={face}
+                  type="button"
+                  onClick={() => pick(row, face)}
+                  className={faceClass({ chosen: values[row] === face, active: active === row })}
+                >
+                  {face}
+                </button>
+              ))}
             </div>
           </div>
         ))}
@@ -81,11 +77,7 @@ export function DiceSheet({
           <Button variant="secondary" full onClick={onCancel}>
             Отмена
           </Button>
-          <Button
-            full
-            disabled={!ready}
-            onClick={() => onSubmit(values.map((value) => value ?? 1))}
-          >
+          <Button full disabled={!ready} onClick={submit}>
             Подтвердить
           </Button>
         </div>

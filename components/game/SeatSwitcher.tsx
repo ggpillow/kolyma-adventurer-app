@@ -2,9 +2,106 @@
 
 import { useState } from "react"
 import { Sheet } from "@/components/ui/Sheet"
-import { PolaroidThumb } from "./Polaroid"
+import { PolaroidThumb } from "@/components/game/polaroid"
 import type { Snapshot } from "@/lib/client/useTable"
 import type { StoredSeat } from "@/lib/client/storage"
+
+type Participant = Snapshot["participants"][number]
+type Hero = Participant["characters"][number]
+
+// ─── Чистые хелперы ─────────────────────────────────────────────────
+
+function findParticipant(participants: Snapshot["participants"], id: string): Participant | undefined {
+  return participants.find((participant) => participant.id === id)
+}
+
+function findSeatName(seats: StoredSeat[], id: string): string | undefined {
+  return seats.find((seat) => seat.participantId === id)?.name
+}
+
+function activeDisplayName(participants: Snapshot["participants"], seats: StoredSeat[], id: string): string {
+  const participantName = findParticipant(participants, id)?.name
+  if (participantName) return participantName
+  const seatNameValue = findSeatName(seats, id)
+  if (seatNameValue) return seatNameValue
+  return "Игрок"
+}
+
+function seatName(participant: Participant | undefined, seat: StoredSeat): string {
+  if (participant) return participant.name
+  if (seat.name) return seat.name
+  return "Игрок"
+}
+
+function thumbName(hero: Hero | undefined, participant: Participant | undefined, seat: StoredSeat): string {
+  if (hero) return hero.name
+  if (participant) return participant.name
+  if (seat.name) return seat.name
+  return "?"
+}
+
+function skillLine(hero: Hero | undefined): string {
+  if (!hero) return "без героя"
+  if (!hero.role) return hero.name
+  return `${hero.name} · ${hero.role}`
+}
+
+function rowClass(current: boolean): string {
+  const base = "flex w-full items-center gap-3 rounded-[12px] border px-3 py-2.5 text-left transition"
+  if (current) return `${base} border-ice bg-ice/10`
+  return `${base} border-edge bg-surface hover:border-ice/40 hover:bg-raised`
+}
+
+function isLeaderSeat(participant: Participant | undefined, leaderSeat: number): boolean {
+  if (!participant) return false
+  return participant.seat === leaderSeat
+}
+
+// ─── Badges ─────────────────────────────────────────────────────────
+
+function Badges({ leader, current }: { leader: boolean; current: boolean }) {
+  if (!leader && !current) return null
+  return (
+    <>
+      {leader ? (
+        <span className="shrink-0 rounded-full bg-copper/15 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-copper">
+          лидер
+        </span>
+      ) : null}
+      {current ? <span className="shrink-0 text-[11px] text-glow">сейчас</span> : null}
+    </>
+  )
+}
+
+// ─── SeatRow: одна строка списка ────────────────────────────────────
+
+function SeatRow({
+  seat,
+  participant,
+  current,
+  leader,
+  onSelect,
+}: {
+  seat: StoredSeat
+  participant: Participant | undefined
+  current: boolean
+  leader: boolean
+  onSelect: () => void
+}) {
+  const hero = participant?.characters[0]
+  return (
+    <button type="button" onClick={onSelect} className={rowClass(current)}>
+      <PolaroidThumb name={thumbName(hero, participant, seat)} size={38} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[14px] text-bone">{seatName(participant, seat)}</p>
+        <p className="truncate text-[11px] text-ash">{skillLine(hero)}</p>
+      </div>
+      <Badges leader={leader} current={current} />
+    </button>
+  )
+}
+
+// ─── SeatSwitcher: кнопка + шторка ──────────────────────────────────
 
 export function SeatSwitcher({
   seats,
@@ -20,10 +117,12 @@ export function SeatSwitcher({
   onSwitch: (participantId: string) => void
 }) {
   const [open, setOpen] = useState(false)
+  const activeName = activeDisplayName(participants, seats, activeId)
 
-  const find = (id: string) => participants.find((participant) => participant.id === id)
-  const activeName =
-    find(activeId)?.name ?? seats.find((seat) => seat.participantId === activeId)?.name ?? "Игрок"
+  function selectSeat(participantId: string) {
+    if (participantId !== activeId) onSwitch(participantId)
+    setOpen(false)
+  }
 
   return (
     <>
@@ -45,38 +144,16 @@ export function SeatSwitcher({
         >
           <div className="space-y-1.5">
             {seats.map((seat) => {
-              const participant = find(seat.participantId)
-              const hero = participant?.characters[0]
-              const current = seat.participantId === activeId
-              const leader = participant?.seat === leaderSeat
-
+              const participant = findParticipant(participants, seat.participantId)
               return (
-                <button
+                <SeatRow
                   key={seat.participantId}
-                  type="button"
-                  onClick={() => {
-                    if (!current) onSwitch(seat.participantId)
-                    setOpen(false)
-                  }}
-                  className={[
-                    "flex w-full items-center gap-3 rounded-[12px] border px-3 py-2.5 text-left transition",
-                    current ? "border-ice bg-ice/10" : "border-edge bg-surface hover:border-ice/40 hover:bg-raised",
-                  ].join(" ")}
-                >
-                  <PolaroidThumb name={hero?.name ?? participant?.name ?? seat.name ?? "?"} size={38} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[14px] text-bone">{participant?.name ?? seat.name ?? "Игрок"}</p>
-                    <p className="truncate text-[11px] text-ash">
-                      {hero ? `${hero.name} · ${hero.role ?? "выживший"}` : "без героя"}
-                    </p>
-                  </div>
-                  {leader ? (
-                    <span className="shrink-0 rounded-full bg-copper/15 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-copper">
-                      лидер
-                    </span>
-                  ) : null}
-                  {current ? <span className="shrink-0 text-[11px] text-glow">сейчас</span> : null}
-                </button>
+                  seat={seat}
+                  participant={participant}
+                  current={seat.participantId === activeId}
+                  leader={isLeaderSeat(participant, leaderSeat)}
+                  onSelect={() => selectSeat(seat.participantId)}
+                />
               )
             })}
           </div>
