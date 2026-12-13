@@ -41,20 +41,44 @@
 Правильный алгоритм: сначала сквозной тест (по материальному признаку —
 наличие партии в базе), затем сужение гипотез экспериментом.
 
-## Метрики (до — состояние на `9210ee2`, после — текущее)
+## Метрики (до — состояние на `mvp` (9210ee2), после — HEAD `d88da0a`)
 
 | Метрика | До | После | Комментарий |
 |---|---|---|---|
-| `tsc --noEmit` ошибок | 4 | **0** | R-08 закрыт: мёртвый импорт `session.ts`, блок `adventure?.missing`, `refresh?` в `LobbyView` |
-| Функций с cyclomatic >10 | 20 | 20 | Задача A их выявила: `PlayScreen`=74, `TableScreen`=28; R-06 |
-| Самый тяжёлый файл по сложности | `PlayScreen.tsx` — 74 | `PlayScreen.tsx` — 74 | План: разбить (R-06) |
-| Длина `seed.ts::main` | ~250 строк | 12 строк + 7 функций | R-02a |
-| Длина `collectSeats` | 60+ строк, 3 ветки | 12 строк + 3 функции в `lib/game/seats.ts` | R-01 |
-| Модулей без внешних импортов | 0 | 1 (`lib/game/seats.ts`) | Проверяется вне БД и Next |
-| Тестов | 0 | 1 (`seats.test.ts`) | Минимум. Цель — покрыть `lib/game/seats.ts` |
-| `eslint .` errors | — | 19 | Все — `complexity` (R-06) |
-| `eslint .` warnings | — | 7 | R-07 |
-| Повторяемость сида | падает на втором запуске | идемпотентен | R-01a |
+| `tsc --noEmit` ошибок | 4 | **0** | R-08 закрыт |
+| Функций с cyclomatic >10 | 20 | **0** | R-06 закрыт за 14 рефакторинг-коммитов |
+| Самый тяжёлый файл по сложности | `PlayScreen.tsx` — 74 | разбит на `play/` (9 подкомпонентов, каждый ≤5) | R-06 |
+| `Seed.ts::main` | ~250 строк | **12 строк + 7 функций** | R-02a |
+| `collectSeats` | 60+ строк, 3 ветки | 12 строк + 3 функции в `lib/game/seats.ts` | R-01 |
+| Модулей без внешних импортов | 0 | **1** (`lib/game/seats.ts`) | Проверяется вне БД и Next |
+| Тестов | 0 | **1** (`seats.test.ts`) | Цель — покрыть `lib/game/seats.ts` |
+| `eslint .` errors | — | **0** | `eslint --no-cache` → пусто |
+| `eslint .` warnings | — | **0** | точечные `eslint-disable` в местах, где `next/image` не подходит |
+| Повторяемость сида | падает на 2-м запуске | **идемпотентен** | R-01a |
+| Коммитов после `mvp` | 0 | **14** | см. `REFACTORING.md` |
+
+### Разложение сложности по модулям — что выиграли
+
+| Файл/модуль | Было | Стало | Коммит |
+|---|---|---|---|
+| `PlayScreen.tsx` | 74 | модуль `play/` — 9 подкомпонентов + 11 хелперов | `00a0172` |
+| `TableScreen.tsx` | 28 | разбит (R-06) | до `00a0172` |
+| `CraftScreen.tsx` | 18 | 4 блока + результат | `4634a3e` |
+| `CharacterScreen.tsx` | 17 | `buildCharacterView` + `SkillWeakness` + `MemoryList` | `7f01ba5` |
+| `state.ts` | 17 | `loadSession/loadParagraph/loadVotes` | `5f6abf7` |
+| `SeatSwitcher.tsx` | 16 | `SeatRow` + 8 хелперов | `8e611a3` |
+| `Polaroid.tsx` | 12 | модуль `polaroid/` — 6 файлов | `6b8753d` |
+| `useItem.ts` | 14 | именованные функции | `01971ba` |
+| `fieldMap.ts` | 14 | `buildBlock/placeStart/placePursuer/placeCamps/placeEvents` | `4647f79` |
+| `items.ts` | 14 | проверки / прочность / транзакция | `01971ba` |
+| `CreateWizard` | ? | разбит | `ea7c24e` |
+| `HeroPicker` | ? | `onPointerMove` разбит | `b79963d` |
+| `LobbyView` | ? | разбит | `6c30553` |
+| `JoinPage` | ? | `validateJoinForm`, `persistSeat` | `8206ad6` |
+| `DiceSheet` | 9 | `pick(row, face)` + `faceClass` | `8e611a3` |
+| `QrCode` | ? | `renderQr` + `LocalWarning` + точечный disable | `d88da0a` |
+
+**Вывод:** `complexity` >10 — **0 функций** (было 20). Покрытие `lib/game/seats.ts` — 100% по 3 сценариям. `tsc`, `eslint`, `tsx seats.test.ts` — зелёные.
 
 ### Связность `lib/game/seats.ts`
 
