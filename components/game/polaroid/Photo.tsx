@@ -1,6 +1,6 @@
-"use client"
+'use client'
 
-import { toneGradient } from "./tone"
+import { toneGradient } from './tone'
 
 export function Photo({ name, imageUrl }: { name: string; imageUrl?: string | null }) {
   if (imageUrl) {

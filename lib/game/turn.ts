@@ -1,6 +1,6 @@
-import { prisma } from "../prisma"
-import { GameError } from "./errors"
-import { ACTIONS_PER_TURN } from "./rules"
+import { prisma } from '../prisma'
+import { GameError } from './errors'
+import { ACTIONS_PER_TURN } from './rules'
 
 export async function requireActions(characterStateId: string, cost: number) {
   const state = await prisma.characterState.findUnique({
@@ -8,16 +8,16 @@ export async function requireActions(characterStateId: string, cost: number) {
   })
 
   if (!state) {
-    throw new GameError("CHARACTER_NOT_FOUND", "Персонаж не найден", 404)
+    throw new GameError('CHARACTER_NOT_FOUND', 'Персонаж не найден', 404)
   }
 
   if (state.eliminated) {
-    throw new GameError("CHARACTER_ELIMINATED", "Персонаж выбыл", 409)
+    throw new GameError('CHARACTER_ELIMINATED', 'Персонаж выбыл', 409)
   }
 
   if (state.actionsLeft < cost) {
     throw new GameError(
-      "NOT_ENOUGH_ACTIONS",
+      'NOT_ENOUGH_ACTIONS',
       `Осталось действий: ${state.actionsLeft}. Нужно: ${cost}`,
       409,
     )
@@ -39,11 +39,11 @@ export async function spendEnergy(characterStateId: string, amount: number) {
   })
 
   if (!state) {
-    throw new GameError("CHARACTER_NOT_FOUND", "Персонаж не найден", 404)
+    throw new GameError('CHARACTER_NOT_FOUND', 'Персонаж не найден', 404)
   }
 
   if (state.energy < amount) {
-    throw new GameError("NOT_ENOUGH_ENERGY", `Энергии ${state.energy}, нужно ${amount}`, 409)
+    throw new GameError('NOT_ENOUGH_ENERGY', `Энергии ${state.energy}, нужно ${amount}`, 409)
   }
 
   return prisma.characterState.update({
@@ -68,7 +68,7 @@ export async function assertCarryLimit(characterStateId: string) {
   })
 
   if (!state) {
-    throw new GameError("CHARACTER_NOT_FOUND", "Персонаж не найден", 404)
+    throw new GameError('CHARACTER_NOT_FOUND', 'Персонаж не найден', 404)
   }
 
   const handSize = await prisma.inventoryCard.count({
@@ -78,7 +78,11 @@ export async function assertCarryLimit(characterStateId: string) {
   const capacity = state.character.carryingCapacity + (state.hasBackpack ? 3 : 0)
 
   if (handSize >= capacity) {
-    throw new GameError("CARRY_LIMIT", `Руки заняты: ${handSize} из ${capacity}. Нужно сбросить карту`, 409)
+    throw new GameError(
+      'CARRY_LIMIT',
+      `Руки заняты: ${handSize} из ${capacity}. Нужно сбросить карту`,
+      409,
+    )
   }
 
   return state
@@ -98,11 +102,11 @@ export async function passLeader(input: {
   })
 
   if (!actor || actor.session.code !== input.sessionCode.toUpperCase()) {
-    throw new GameError("NOT_A_PARTICIPANT", "Участник не найден", 404)
+    throw new GameError('NOT_A_PARTICIPANT', 'Участник не найден', 404)
   }
 
   if (actor.session.leaderSeat !== actor.seat) {
-    throw new GameError("NOT_LEADER", "Жетон лидера не у вас", 403)
+    throw new GameError('NOT_LEADER', 'Жетон лидера не у вас', 403)
   }
 
   if (input.toParticipantId === actor.id) {
@@ -114,7 +118,7 @@ export async function passLeader(input: {
   })
 
   if (!target || target.sessionId !== actor.sessionId) {
-    throw new GameError("NOT_A_PARTICIPANT", "Этот игрок не за этим столом", 404)
+    throw new GameError('NOT_A_PARTICIPANT', 'Этот игрок не за этим столом', 404)
   }
 
   const round = actor.session.round + 1

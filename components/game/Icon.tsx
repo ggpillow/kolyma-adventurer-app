@@ -1,14 +1,7 @@
-import type { ReactNode } from "react"
+import type { ReactNode } from 'react'
 
 export type IconName =
-  | "paragraph"
-  | "hero"
-  | "craft"
-  | "table"
-  | "combat"
-  | "token"
-  | "campfire"
-  | "legend"
+  'paragraph' | 'hero' | 'craft' | 'table' | 'combat' | 'token' | 'campfire' | 'legend'
 
 const paths: Record<IconName, ReactNode> = {
   paragraph: (
@@ -70,7 +63,7 @@ const paths: Record<IconName, ReactNode> = {
   ),
 }
 
-export function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {
+export function Icon({ name, className = 'h-5 w-5' }: { name: IconName; className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"

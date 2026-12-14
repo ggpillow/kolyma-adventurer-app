@@ -1,19 +1,27 @@
-"use client"
+'use client'
 
-import { useState } from "react"
-import type { Snapshot } from "@/lib/client/useTable"
-import { EndingPicker } from "@/components/game/EndingPicker"
-import { usePlayView } from "./usePlayView"
-import { phaseOf } from "./helpers"
-import { TokenBadge } from "./TokenBadge"
-import { ParagraphArticle } from "./ParagraphArticle"
-import { FoldedNotice } from "./FoldedNotice"
-import { EmptyNotice } from "./EmptyNotice"
-import { TileInput } from "./TileInput"
+import { useState } from 'react'
+import type { Snapshot } from '@/lib/client/useTable'
+import { EndingPicker } from '@/components/game/EndingPicker'
+import { usePlayView } from './usePlayView'
+import { phaseOf } from './helpers'
+import { TokenBadge } from './TokenBadge'
+import { ParagraphArticle } from './ParagraphArticle'
+import { FoldedNotice } from './FoldedNotice'
+import { EmptyNotice } from './EmptyNotice'
+import { TileInput } from './TileInput'
 
 type Emit = (event: string, payload?: unknown) => void
 
-export function PlayScreen({ snapshot, meId, emit }: { snapshot: Snapshot; meId: string; emit: Emit }) {
+export function PlayScreen({
+  snapshot,
+  meId,
+  emit,
+}: {
+  snapshot: Snapshot
+  meId: string
+  emit: Emit
+}) {
   const [folded, setFolded] = useState<number | null>(null)
   const [redecide, setRedecide] = useState(false)
   const [voteFor, setVoteFor] = useState<{ paragraph: number; choiceId: string } | null>(null)
@@ -25,16 +33,16 @@ export function PlayScreen({ snapshot, meId, emit }: { snapshot: Snapshot; meId:
   function vote(choiceId: string) {
     if (view.decided || !view.dbParagraph) return
     setVoteFor({ paragraph: view.dbParagraph.number, choiceId })
-    emit("vote:cast", { choiceId })
+    emit('vote:cast', { choiceId })
   }
 
   function decide(choiceId: string) {
-    emit("decision:make", { choiceId })
+    emit('decision:make', { choiceId })
     setRedecide(false)
   }
 
   function openNumber(value: number) {
-    emit("paragraph:open", { paragraphNo: value })
+    emit('paragraph:open', { paragraphNo: value })
     setFolded(null)
     setRedecide(false)
   }
@@ -50,7 +58,7 @@ export function PlayScreen({ snapshot, meId, emit }: { snapshot: Snapshot; meId:
         total={view.total}
       />
 
-      {phase === "reading" ? (
+      {phase === 'reading' ? (
         <ParagraphArticle
           number={view.number!}
           ending={view.ending}
@@ -75,26 +83,26 @@ export function PlayScreen({ snapshot, meId, emit }: { snapshot: Snapshot; meId:
         />
       ) : null}
 
-      {phase === "ending" ? (
+      {phase === 'ending' ? (
         <EndingSection view={view} onOpen={openNumber} onClose={() => setChoosingEnding(false)} />
       ) : null}
 
-      {phase === "folded" ? (
+      {phase === 'folded' ? (
         <FoldedSection
           view={view}
           onUnfold={() => setFolded(null)}
           onOpen={openNumber}
           onEnding={() => setChoosingEnding(true)}
-          onCampsiteDelta={(delta) => emit("campsite:mark", { delta })}
+          onCampsiteDelta={(delta) => emit('campsite:mark', { delta })}
         />
       ) : null}
 
-      {phase === "empty" ? (
+      {phase === 'empty' ? (
         <EmptySection
           view={view}
           onOpen={openNumber}
           onEnding={() => setChoosingEnding(true)}
-          onCampsiteDelta={(delta) => emit("campsite:mark", { delta })}
+          onCampsiteDelta={(delta) => emit('campsite:mark', { delta })}
         />
       ) : null}
     </div>
@@ -114,7 +122,7 @@ function EndingSection({
 }) {
   if (!view.adventure) return null
   return (
-    <section className="rounded-[var(--radius-card)] border border-edge bg-surface p-4 lg:p-5">
+    <section className="border-edge bg-surface rounded-[var(--radius-card)] border p-4 lg:p-5">
       <EndingPicker
         adventure={view.adventure}
         isLeader={view.isLeader}
@@ -141,7 +149,12 @@ function FoldedSection({
   return (
     <>
       <FoldedNotice number={view.number!} ending={view.ending} onUnfold={onUnfold} />
-      <LeaderTile view={view} onOpen={onOpen} onEnding={onEnding} onCampsiteDelta={onCampsiteDelta} />
+      <LeaderTile
+        view={view}
+        onOpen={onOpen}
+        onEnding={onEnding}
+        onCampsiteDelta={onCampsiteDelta}
+      />
     </>
   )
 }
@@ -160,7 +173,12 @@ function EmptySection({
   return (
     <>
       <EmptyNotice isLeader={view.isLeader} leaderName={view.leaderName} />
-      <LeaderTile view={view} onOpen={onOpen} onEnding={onEnding} onCampsiteDelta={onCampsiteDelta} />
+      <LeaderTile
+        view={view}
+        onOpen={onOpen}
+        onEnding={onEnding}
+        onCampsiteDelta={onCampsiteDelta}
+      />
     </>
   )
 }

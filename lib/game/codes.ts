@@ -1,11 +1,11 @@
-import { randomUUID } from "node:crypto"
+import { randomUUID } from 'node:crypto'
 
 /** Без 0/O, 1/I/L — код диктуют вслух и вводят с телефона */
-const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const CODE_LENGTH = 5
 
 export function generateSessionCode(): string {
-  let code = ""
+  let code = ''
 
   for (let i = 0; i < CODE_LENGTH; i += 1) {
     code += ALPHABET[Math.floor(Math.random() * ALPHABET.length)]

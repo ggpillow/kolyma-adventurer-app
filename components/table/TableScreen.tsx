@@ -1,79 +1,79 @@
-"use client"
+'use client'
 
-import { useState } from "react"
-import Link from "next/link"
-import { useTable } from "@/lib/client/useTable"
-import { isLeader as checkLeader } from "@/lib/client/leader"
-import { AppShell, type Tab } from "@/components/game/AppShell"
-import { PartyAside } from "@/components/game/PartyAside"
-import { SeatSwitcher } from "@/components/game/SeatSwitcher"
-import { LobbyView } from "./LobbyView"
-import { PlayScreen } from "@/components/game/screens/play"
-import { CharacterScreen } from "@/components/game/screens/CharacterScreen"
-import { CraftScreen } from "@/components/game/screens/CraftScreen"
-import { PartyScreen } from "@/components/game/screens/PartyScreen"
-import { LegendsScreen } from "@/components/game/screens/LegendsScreen"
-import { CombatScreen } from "@/components/game/screens/CombatScreen"
-import { PrepScreen } from "@/components/game/screens/PrepScreen"
-import { MapScreen } from "@/components/game/screens/MapScreen"
-import { EpigraphScreen } from "@/components/game/screens/EpigraphScreen"
+import { useState } from 'react'
+import Link from 'next/link'
+import { useTable } from '@/lib/client/useTable'
+import { isLeader as checkLeader } from '@/lib/client/leader'
+import { AppShell, type Tab } from '@/components/game/AppShell'
+import { PartyAside } from '@/components/game/PartyAside'
+import { SeatSwitcher } from '@/components/game/SeatSwitcher'
+import { LobbyView } from './LobbyView'
+import { PlayScreen } from '@/components/game/screens/play'
+import { CharacterScreen } from '@/components/game/screens/CharacterScreen'
+import { CraftScreen } from '@/components/game/screens/CraftScreen'
+import { PartyScreen } from '@/components/game/screens/PartyScreen'
+import { LegendsScreen } from '@/components/game/screens/LegendsScreen'
+import { CombatScreen } from '@/components/game/screens/CombatScreen'
+import { PrepScreen } from '@/components/game/screens/PrepScreen'
+import { MapScreen } from '@/components/game/screens/MapScreen'
+import { EpigraphScreen } from '@/components/game/screens/EpigraphScreen'
 
 // ─── Типы, выведенные из useTable (без дублирования и без any) ──────
 
 type TableState = ReturnType<typeof useTable>
 type TableWithSeat = TableState & {
-  seat: NonNullable<TableState["seat"]>
-  snapshot: NonNullable<TableState["snapshot"]>
+  seat: NonNullable<TableState['seat']>
+  snapshot: NonNullable<TableState['snapshot']>
 }
-type SnapshotType = NonNullable<TableState["snapshot"]>
-type StatusType = TableState["status"]
+type SnapshotType = NonNullable<TableState['snapshot']>
+type StatusType = TableState['status']
 
-type Screen = "play" | "craft" | "character" | "party" | "legends" | "combat"
-type Intro = "prep" | "map" | "epigraph" | "done"
+type Screen = 'play' | 'craft' | 'character' | 'party' | 'legends' | 'combat'
+type Intro = 'prep' | 'map' | 'epigraph' | 'done'
 
 // ─── Чистые хелперы (вынесены из компонента) ────────────────────────
 
 const phaseLabels: Record<string, string> = {
-  ADVENTURE: "Приключения",
-  HEROES: "Герои",
-  PURSUERS: "Преследователи",
+  ADVENTURE: 'Приключения',
+  HEROES: 'Герои',
+  PURSUERS: 'Преследователи',
 }
 
 /** Соответствие key таба → screen. */
 const screenByTab: Record<string, Screen> = {
-  play: "play",
-  hero: "character",
-  craft: "craft",
-  table: "party",
-  legends: "legends",
-  combat: "combat",
+  play: 'play',
+  hero: 'character',
+  craft: 'craft',
+  table: 'party',
+  legends: 'legends',
+  combat: 'combat',
 }
 
 /** Ключи таб → screen, обратный поиск по screen. */
 function tabKeyForScreen(screen: Screen): string {
   const found = Object.entries(screenByTab).find(([, value]) => value === screen)
-  if (!found) return "play"
+  if (!found) return 'play'
   return found[0]
 }
 
 /** Человекочитаемое сообщение для статуса соединения. */
 function statusMessage(status: StatusType): string {
-  if (status === "offline") return "Сервер не отвечает"
-  if (status === "polling") return "Обновляем напрямую"
-  return "Подключаемся"
+  if (status === 'offline') return 'Сервер не отвечает'
+  if (status === 'polling') return 'Обновляем напрямую'
+  return 'Подключаемся'
 }
 
 /** Список табов зависит от наличия активной встречи. */
 function buildTabs(hasEncounter: boolean): Tab[] {
   const base: Tab[] = [
-    { key: "play", label: "Абзац", icon: "paragraph" },
-    { key: "hero", label: "Герой", icon: "hero" },
-    { key: "craft", label: "Крафт", icon: "craft" },
-    { key: "table", label: "Стол", icon: "table" },
-    { key: "legends", label: "Сказания", icon: "legend" },
+    { key: 'play', label: 'Абзац', icon: 'paragraph' },
+    { key: 'hero', label: 'Герой', icon: 'hero' },
+    { key: 'craft', label: 'Крафт', icon: 'craft' },
+    { key: 'table', label: 'Стол', icon: 'table' },
+    { key: 'legends', label: 'Сказания', icon: 'legend' },
   ]
   if (!hasEncounter) return base
-  return [...base, { key: "combat", label: "Бой", icon: "combat", alert: true }]
+  return [...base, { key: 'combat', label: 'Бой', icon: 'combat', alert: true }]
 }
 
 /** Заголовок и метаданные для AppShell. */
@@ -81,7 +81,7 @@ function buildHeader(code: string, status: StatusType, snapshot: SnapshotType) {
   return {
     code,
     status,
-    phaseLabel: phaseLabels[snapshot.session.phase] ?? "",
+    phaseLabel: phaseLabels[snapshot.session.phase] ?? '',
     meta: `круг ${snapshot.session.round} · привал ${snapshot.session.campsitesCollected}/${snapshot.session.campsitesTotal}`,
   }
 }
@@ -94,7 +94,7 @@ function shouldShowOnboarding(params: {
 }): boolean {
   if (params.lobby) return false
   if (params.currentParagraphNo !== null) return false
-  return params.intro !== "done"
+  return params.intro !== 'done'
 }
 
 // ─── Подкомпоненты для возвратов ────────────────────────────────────
@@ -103,11 +103,15 @@ function NoSeatView({ code }: { code: string }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-6 text-center">
       <p className="label-caps">Партия {code}</p>
-      <h1 className="mt-3 font-[family-name:var(--font-heading)] text-[28px] tracking-[-0.03em]">Место не найдено</h1>
-      <p className="mt-3 text-[14px] text-smoke">Этот браузер не входил в партию. Войдите по коду заново.</p>
+      <h1 className="mt-3 font-[family-name:var(--font-heading)] text-[28px] tracking-[-0.03em]">
+        Место не найдено
+      </h1>
+      <p className="text-smoke mt-3 text-[14px]">
+        Этот браузер не входил в партию. Войдите по коду заново.
+      </p>
       <Link
         href={`/join?code=${code}`}
-        className="mt-7 flex h-12 w-full items-center justify-center rounded-[var(--radius-btn)] bg-ice text-[15px] font-medium text-deep"
+        className="bg-ice text-deep mt-7 flex h-12 w-full items-center justify-center rounded-[var(--radius-btn)] text-[15px] font-medium"
       >
         Войти
       </Link>
@@ -123,22 +127,22 @@ function ConnectingView({
 }: {
   code: string
   status: StatusType
-  notice: TableState["notice"]
+  notice: TableState['notice']
   onRefresh: () => void
 }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col items-center justify-center px-6 text-center">
       <p className="label-caps animate-pulse">Партия {code}</p>
-      <p className="mt-4 text-[15px] text-smoke">{statusMessage(status)}</p>
+      <p className="text-smoke mt-4 text-[15px]">{statusMessage(status)}</p>
       {notice ? (
-        <p className="mt-4 rounded-[10px] border border-copper/40 bg-copper/10 px-3 py-2 text-[13px] text-copper">
+        <p className="border-copper/40 bg-copper/10 text-copper mt-4 rounded-[10px] border px-3 py-2 text-[13px]">
           {notice.text}
         </p>
       ) : null}
       <button
         type="button"
         onClick={onRefresh}
-        className="mt-7 h-11 rounded-[var(--radius-btn)] border border-edge px-5 text-[14px] text-bone transition hover:bg-raised"
+        className="border-edge text-bone hover:bg-raised mt-7 h-11 rounded-[var(--radius-btn)] border px-5 text-[14px] transition"
       >
         Переподключиться
       </button>
@@ -146,12 +150,12 @@ function ConnectingView({
   )
 }
 
-function Toast({ notice }: { notice: TableState["notice"] }) {
+function Toast({ notice }: { notice: TableState['notice'] }) {
   if (!notice) return null
-  const isError = notice.tone === "error"
+  const isError = notice.tone === 'error'
   const className = isError
-    ? "border-copper/45 bg-copper/10 text-copper"
-    : "border-ice/35 bg-ice/10 text-glow"
+    ? 'border-copper/45 bg-copper/10 text-copper'
+    : 'border-ice/35 bg-ice/10 text-glow'
   return (
     <div className="fixed inset-x-4 bottom-24 z-30 mx-auto max-w-sm lg:bottom-6">
       <div className={`rounded-[var(--radius-card)] border px-4 py-3 text-[13px] ${className}`}>
@@ -170,14 +174,32 @@ function IntroScreen({
   snapshot: SnapshotType
   setIntro: (next: Intro) => void
 }) {
-  if (intro === "prep") {
-    return <PrepScreen snapshot={snapshot} onNext={() => setIntro("map")} onSkip={() => setIntro("done")} />
+  if (intro === 'prep') {
+    return (
+      <PrepScreen
+        snapshot={snapshot}
+        onNext={() => setIntro('map')}
+        onSkip={() => setIntro('done')}
+      />
+    )
   }
-  if (intro === "map") {
-    return <MapScreen snapshot={snapshot} onNext={() => setIntro("epigraph")} onBack={() => setIntro("prep")} />
+  if (intro === 'map') {
+    return (
+      <MapScreen
+        snapshot={snapshot}
+        onNext={() => setIntro('epigraph')}
+        onBack={() => setIntro('prep')}
+      />
+    )
   }
-  if (intro === "epigraph") {
-    return <EpigraphScreen snapshot={snapshot} onStart={() => setIntro("done")} onBack={() => setIntro("map")} />
+  if (intro === 'epigraph') {
+    return (
+      <EpigraphScreen
+        snapshot={snapshot}
+        onStart={() => setIntro('done')}
+        onBack={() => setIntro('map')}
+      />
+    )
   }
   return null
 }
@@ -198,18 +220,18 @@ function ActiveScreen({
   snapshot: SnapshotType
   meId: string
   leader: boolean
-  emit: TableState["emit"]
-  craftResult: TableState["craftResult"]
-  clearCraftResult: TableState["clearCraftResult"]
+  emit: TableState['emit']
+  craftResult: TableState['craftResult']
+  clearCraftResult: TableState['clearCraftResult']
   craftVersion: number
 }) {
-  if (screen === "play") {
+  if (screen === 'play') {
     return <PlayScreen key={meId} snapshot={snapshot} meId={meId} emit={emit} />
   }
-  if (screen === "character") {
+  if (screen === 'character') {
     return <CharacterScreen snapshot={snapshot} meId={meId} code={code} />
   }
-  if (screen === "craft") {
+  if (screen === 'craft') {
     return (
       <CraftScreen
         code={code}
@@ -220,10 +242,10 @@ function ActiveScreen({
       />
     )
   }
-  if (screen === "party") {
+  if (screen === 'party') {
     return <PartyScreen snapshot={snapshot} meId={meId} emit={emit} />
   }
-  if (screen === "legends") {
+  if (screen === 'legends') {
     return <LegendsScreen snapshot={snapshot} />
   }
   return <CombatScreen snapshot={snapshot} meId={meId} isLeader={leader} emit={emit} />
@@ -233,10 +255,10 @@ function ActiveScreen({
 
 export function TableScreen({ code }: { code: string }) {
   const table = useTable(code)
-  const [screen, setScreen] = useState<Screen>("play")
-  const [intro, setIntro] = useState<Intro>("prep")
+  const [screen, setScreen] = useState<Screen>('play')
+  const [intro, setIntro] = useState<Intro>('prep')
 
-  if (table.status === "no-seat") {
+  if (table.status === 'no-seat') {
     return <NoSeatView code={code} />
   }
 
@@ -295,7 +317,7 @@ function TableBody({
 
   const meId = seat.participantId
   const leader = checkLeader(snapshot, meId)
-  const lobby = snapshot.session.status === "LOBBY"
+  const lobby = snapshot.session.status === 'LOBBY'
   const onboarding = shouldShowOnboarding({
     lobby,
     currentParagraphNo: snapshot.session.currentParagraphNo,
@@ -354,9 +376,9 @@ function TableBody({
       {...header}
       tabs={tabs}
       active={activeKey}
-      onSelect={(key) => setScreen(screenByTab[key] ?? "play")}
+      onSelect={(key) => setScreen(screenByTab[key] ?? 'play')}
       extra={switcher}
-      aside={activeKey === "play" ? <PartyAside snapshot={snapshot} meId={meId} /> : null}
+      aside={activeKey === 'play' ? <PartyAside snapshot={snapshot} meId={meId} /> : null}
     >
       <ActiveScreen
         screen={screen}

@@ -1,6 +1,6 @@
-"use client"
+'use client'
 
-import type { Choice } from "./helpers"
+import type { Choice } from './helpers'
 
 export function LeaderDecision({
   choices,
@@ -21,7 +21,7 @@ export function LeaderDecision({
         <button
           type="button"
           onClick={onRedecide}
-          className="h-10 rounded-[var(--radius-btn)] border border-edge px-4 text-[13px] text-smoke transition hover:bg-raised"
+          className="border-edge text-smoke hover:bg-raised h-10 rounded-[var(--radius-btn)] border px-4 text-[13px] transition"
         >
           Изменить решение
         </button>
@@ -37,7 +37,7 @@ export function LeaderDecision({
             key={choice.id}
             type="button"
             onClick={() => onDecide(choice.id)}
-            className="flex min-h-11 items-center justify-center rounded-[var(--radius-btn)] bg-ice px-3 text-center text-[14px] font-medium text-deep transition hover:brightness-105"
+            className="bg-ice text-deep flex min-h-11 items-center justify-center rounded-[var(--radius-btn)] px-3 text-center text-[14px] font-medium transition hover:brightness-105"
           >
             {choice.label}
           </button>

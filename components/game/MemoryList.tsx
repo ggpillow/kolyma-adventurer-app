@@ -2,11 +2,13 @@ function MemoryItem({ text, round, fresh }: { text: string; round: number; fresh
   return (
     <li>
       {fresh ? (
-        <span className="mb-1 inline-block rounded-full bg-copper/15 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-copper">
+        <span className="bg-copper/15 text-copper mb-1 inline-block rounded-full px-2 py-0.5 text-[9px] font-semibold tracking-[0.08em] uppercase">
           круг {round}
         </span>
       ) : null}
-      <p className="font-[family-name:var(--font-story)] text-[15px] leading-[1.65] text-smoke">{text}</p>
+      <p className="text-smoke font-[family-name:var(--font-story)] text-[15px] leading-[1.65]">
+        {text}
+      </p>
     </li>
   )
 }
@@ -21,10 +23,10 @@ export function MemoryList({
   round: number
 }) {
   return (
-    <section className="rounded-[var(--radius-card)] border border-edge bg-surface p-5 edge-cold">
+    <section className="border-edge bg-surface edge-cold rounded-[var(--radius-card)] border p-5">
       <div className="flex items-baseline justify-between">
         <p className="label-caps">Воспоминания</p>
-        <span className="text-[11px] text-ash">
+        <span className="text-ash text-[11px]">
           {memories.length} из {total}
         </span>
       </div>
@@ -39,7 +41,7 @@ export function MemoryList({
         ))}
       </ol>
       {memories.length < total ? (
-        <p className="mt-4 text-[12px] text-ash">Новое воспоминание придёт в следующем круге.</p>
+        <p className="text-ash mt-4 text-[12px]">Новое воспоминание придёт в следующем круге.</p>
       ) : null}
     </section>
   )

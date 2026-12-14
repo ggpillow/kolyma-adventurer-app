@@ -1,5 +1,5 @@
-export type TileColor = "GREEN" | "YELLOW" | "ORANGE" | "RED"
-export type EnemyType = "WEAK" | "DANGEROUS"
+export type TileColor = 'GREEN' | 'YELLOW' | 'ORANGE' | 'RED'
+export type EnemyType = 'WEAK' | 'DANGEROUS'
 
 export const MAX_TRAUMAS = 3
 export const ACTIONS_PER_TURN = 2
@@ -8,15 +8,15 @@ export const MAX_PLAYERS_PER_SESSION = 5
 
 /** Цвет тайла зависит от числа собранных привалов */
 export function tileColorFor(campsitesCollected: number): TileColor {
-  if (campsitesCollected <= 0) return "GREEN"
-  if (campsitesCollected === 1) return "YELLOW"
-  if (campsitesCollected === 2) return "ORANGE"
-  return "RED"
+  if (campsitesCollected <= 0) return 'GREEN'
+  if (campsitesCollected === 1) return 'YELLOW'
+  if (campsitesCollected === 2) return 'ORANGE'
+  return 'RED'
 }
 
 /** Оранжевые и красные тайлы: только опасные враги */
 export function enemyDeckFor(color: TileColor): EnemyType {
-  return color === "ORANGE" || color === "RED" ? "DANGEROUS" : "WEAK"
+  return color === 'ORANGE' || color === 'RED' ? 'DANGEROUS' : 'WEAK'
 }
 
 export function enemyHealth(healthPerPlayer: number, playersCount: number): number {
@@ -52,11 +52,10 @@ export function clampEnergy(value: number, max: number): number {
  * Больше на белом — урон врагу, больше на чёрном — урон игроку.
  * Равные значения — силы равны.
  */
-export function resolveAttack(input: {
-  white: number
-  black: number
-  bonus?: number
-}): { damageToEnemy: number; damageToCharacter: number } {
+export function resolveAttack(input: { white: number; black: number; bonus?: number }): {
+  damageToEnemy: number
+  damageToCharacter: number
+} {
   const white = input.white + (input.bonus ?? 0)
 
   if (white > input.black) {

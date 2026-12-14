@@ -11,7 +11,7 @@ export function Field({
   onChange: (value: string) => void
   placeholder?: string
   maxLength?: number
-  inputMode?: "text" | "numeric"
+  inputMode?: 'text' | 'numeric'
 }) {
   return (
     <label className="block">
@@ -23,10 +23,10 @@ export function Field({
         maxLength={maxLength}
         inputMode={inputMode}
         className={[
-          "h-12 w-full rounded-[var(--radius-btn)] border border-edge bg-raised px-4",
-          "text-[15px] text-bone placeholder:text-ash",
-          "outline-none transition focus:border-ice",
-        ].join(" ")}
+          'border-edge bg-raised h-12 w-full rounded-[var(--radius-btn)] border px-4',
+          'text-bone placeholder:text-ash text-[15px]',
+          'focus:border-ice transition outline-none',
+        ].join(' ')}
       />
     </label>
   )

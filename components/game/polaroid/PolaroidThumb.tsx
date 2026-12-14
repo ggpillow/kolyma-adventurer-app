@@ -1,6 +1,6 @@
-"use client"
+'use client'
 
-import { Photo } from "./Photo"
+import { Photo } from './Photo'
 
 export function PolaroidThumb({
   name,

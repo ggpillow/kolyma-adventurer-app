@@ -1,5 +1,5 @@
-import { prisma } from "../prisma"
-import { GameError } from "./errors"
+import { prisma } from '../prisma'
+import { GameError } from './errors'
 import {
   clampEnergy,
   clampHealth,
@@ -8,8 +8,8 @@ import {
   MAX_TRAUMAS,
   namelessHealth,
   resolveAttack,
-} from "./rules"
-import { requireLeaderParticipant } from "./leader"
+} from './rules'
+import { requireLeaderParticipant } from './leader'
 
 /** Начать бой с врагом. Тянет лидер при встрече с преследователем */
 export async function startEncounter(input: {
@@ -27,7 +27,7 @@ export async function startEncounter(input: {
   })
 
   if (!session) {
-    throw new GameError("SESSION_NOT_FOUND", "Партия не найдена", 404)
+    throw new GameError('SESSION_NOT_FOUND', 'Партия не найдена', 404)
   }
 
   requireLeaderParticipant(session, input.actorId)
@@ -43,7 +43,7 @@ export async function startEncounter(input: {
     })
 
     if (!ancient) {
-      throw new GameError("ENCOUNTER_NOT_FOUND", "Древний не найден", 404)
+      throw new GameError('ENCOUNTER_NOT_FOUND', 'Древний не найден', 404)
     }
 
     const health = ancient.health ?? characters.length * 5
@@ -51,7 +51,7 @@ export async function startEncounter(input: {
     return prisma.encounter.create({
       data: {
         sessionId: session.id,
-        kind: "ANCIENT",
+        kind: 'ANCIENT',
         ancientId: ancient.id,
         healthRemaining: health,
         round: session.round,
@@ -62,12 +62,10 @@ export async function startEncounter(input: {
   const enemy = await prisma.enemy.findUnique({ where: { id: input.enemyId } })
 
   if (!enemy) {
-    throw new GameError("ENCOUNTER_NOT_FOUND", "Враг не найден", 404)
+    throw new GameError('ENCOUNTER_NOT_FOUND', 'Враг не найден', 404)
   }
 
-  const lowestHealth = characters.length
-    ? Math.min(...characters.map((state) => state.health))
-    : 1
+  const lowestHealth = characters.length ? Math.min(...characters.map((state) => state.health)) : 1
 
   const health = enemy.isNameless
     ? namelessHealth(lowestHealth, playersCount)
@@ -76,7 +74,7 @@ export async function startEncounter(input: {
   return prisma.encounter.create({
     data: {
       sessionId: session.id,
-      kind: "ENEMY",
+      kind: 'ENEMY',
       enemyId: enemy.id,
       healthRemaining: health,
       round: session.round,
@@ -99,13 +97,13 @@ export async function attack(input: {
   const encounter = await prisma.encounter.findFirst({
     where: {
       session: { code: input.sessionCode.toUpperCase() },
-      status: "ACTIVE",
+      status: 'ACTIVE',
     },
     include: { session: true },
   })
 
   if (!encounter) {
-    throw new GameError("ENCOUNTER_NOT_FOUND", "Нет активного боя", 404)
+    throw new GameError('ENCOUNTER_NOT_FOUND', 'Нет активного боя', 404)
   }
 
   const state = input.characterStateId
@@ -119,19 +117,15 @@ export async function attack(input: {
       })
 
   if (!state) {
-    throw new GameError("CHARACTER_NOT_FOUND", "Персонаж не найден", 404)
+    throw new GameError('CHARACTER_NOT_FOUND', 'Персонаж не найден', 404)
   }
 
   if (state.eliminated) {
-    throw new GameError("CHARACTER_ELIMINATED", "Персонаж выбыл", 409)
+    throw new GameError('CHARACTER_ELIMINATED', 'Персонаж выбыл', 409)
   }
 
   if (state.energy <= 0) {
-    throw new GameError(
-      "NOT_ENOUGH_ENERGY",
-      "Обессиленный не может участвовать в бою",
-      409,
-    )
+    throw new GameError('NOT_ENOUGH_ENERGY', 'Обессиленный не может участвовать в бою', 409)
   }
 
   const { damageToEnemy, damageToCharacter } = resolveAttack({
@@ -141,10 +135,7 @@ export async function attack(input: {
   })
 
   const nextEnemyHealth = Math.max(0, encounter.healthRemaining - damageToEnemy)
-  const nextHealth = clampHealth(
-    state.health - damageToCharacter,
-    state.character.maxHealth,
-  )
+  const nextHealth = clampHealth(state.health - damageToCharacter, state.character.maxHealth)
 
   const eliminatedByHealth = nextHealth <= 0
   const eliminated = eliminatedByHealth || state.traumas >= MAX_TRAUMAS
@@ -167,7 +158,7 @@ export async function attack(input: {
       data: {
         health: nextHealth,
         eliminated,
-        eliminationReason: eliminatedByHealth ? "Здоровье на нуле" : null,
+        eliminationReason: eliminatedByHealth ? 'Здоровье на нуле' : null,
       },
     })
 
@@ -177,7 +168,7 @@ export async function attack(input: {
       where: { id: encounter.id },
       data: {
         healthRemaining: nextEnemyHealth,
-        status: finished ? "VICTORY" : "ACTIVE",
+        status: finished ? 'VICTORY' : 'ACTIVE',
       },
     })
 
@@ -185,7 +176,7 @@ export async function attack(input: {
       data: {
         sessionId: encounter.sessionId,
         round: encounter.round,
-        phase: "HEROES",
+        phase: 'HEROES',
         note: `Атака ${input.white}/${input.black}: врагу ${damageToEnemy}, герою ${damageToCharacter}`,
       },
     })
@@ -207,12 +198,12 @@ export async function flee(input: {
   const encounter = await prisma.encounter.findFirst({
     where: {
       session: { code: input.sessionCode.toUpperCase() },
-      status: "ACTIVE",
+      status: 'ACTIVE',
     },
   })
 
   if (!encounter) {
-    throw new GameError("ENCOUNTER_NOT_FOUND", "Нет активного боя", 404)
+    throw new GameError('ENCOUNTER_NOT_FOUND', 'Нет активного боя', 404)
   }
 
   const state = input.characterStateId
@@ -226,11 +217,11 @@ export async function flee(input: {
       })
 
   if (!state) {
-    throw new GameError("CHARACTER_NOT_FOUND", "Персонаж не найден", 404)
+    throw new GameError('CHARACTER_NOT_FOUND', 'Персонаж не найден', 404)
   }
 
   if (state.energy < 1) {
-    throw new GameError("NOT_ENOUGH_ENERGY", "Не хватает энергии на бегство", 409)
+    throw new GameError('NOT_ENOUGH_ENERGY', 'Не хватает энергии на бегство', 409)
   }
 
   const success = isSuccessRoll(input.die)
@@ -247,7 +238,7 @@ export async function flee(input: {
   if (success) {
     await prisma.encounter.update({
       where: { id: encounter.id },
-      data: { status: "FLED" },
+      data: { status: 'FLED' },
     })
   }
 
@@ -257,7 +248,7 @@ export async function flee(input: {
 export async function endEncounter(input: {
   sessionCode: string
   actorId: string
-  status?: "VICTORY" | "DEFEAT" | "FLED"
+  status?: 'VICTORY' | 'DEFEAT' | 'FLED'
 }) {
   const session = await prisma.session.findUnique({
     where: { code: input.sessionCode.toUpperCase() },
@@ -265,21 +256,21 @@ export async function endEncounter(input: {
   })
 
   if (!session) {
-    throw new GameError("SESSION_NOT_FOUND", "Партия не найдена", 404)
+    throw new GameError('SESSION_NOT_FOUND', 'Партия не найдена', 404)
   }
 
   requireLeaderParticipant(session, input.actorId)
 
   const encounter = await prisma.encounter.findFirst({
-    where: { sessionId: session.id, status: "ACTIVE" },
+    where: { sessionId: session.id, status: 'ACTIVE' },
   })
 
   if (!encounter) {
-    throw new GameError("ENCOUNTER_NOT_FOUND", "Нет активного боя", 404)
+    throw new GameError('ENCOUNTER_NOT_FOUND', 'Нет активного боя', 404)
   }
 
   return prisma.encounter.update({
     where: { id: encounter.id },
-    data: { status: input.status ?? "VICTORY" },
+    data: { status: input.status ?? 'VICTORY' },
   })
 }

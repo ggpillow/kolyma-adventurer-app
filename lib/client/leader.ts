@@ -1,9 +1,12 @@
-import type { Snapshot } from "./useTable"
+import type { Snapshot } from './useTable'
 
-type Participant = Snapshot["participants"][number]
+type Participant = Snapshot['participants'][number]
 
 export function leaderOf(snapshot: Snapshot): Participant | null {
-  return snapshot.participants.find((participant) => participant.seat === snapshot.session.leaderSeat) ?? null
+  return (
+    snapshot.participants.find((participant) => participant.seat === snapshot.session.leaderSeat) ??
+    null
+  )
 }
 
 export function isLeader(snapshot: Snapshot, participantId: string) {

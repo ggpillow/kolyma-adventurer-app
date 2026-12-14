@@ -1,15 +1,15 @@
-import { prisma } from "../prisma"
-import { GameError } from "./errors"
-import { requireLeaderParticipant } from "./leader"
+import { prisma } from '../prisma'
+import { GameError } from './errors'
+import { requireLeaderParticipant } from './leader'
 
 async function loadSessionWithParagraph(sessionCode: string) {
   const session = await prisma.session.findUnique({
     where: { code: sessionCode.toUpperCase() },
-    include: { participants: { orderBy: { seat: "asc" } } },
+    include: { participants: { orderBy: { seat: 'asc' } } },
   })
 
   if (!session) {
-    throw new GameError("SESSION_NOT_FOUND", "Партия не найдена", 404)
+    throw new GameError('SESSION_NOT_FOUND', 'Партия не найдена', 404)
   }
 
   return session
@@ -35,7 +35,7 @@ export async function openParagraph(input: {
 
   if (!paragraph) {
     throw new GameError(
-      "PARAGRAPH_NOT_FOUND",
+      'PARAGRAPH_NOT_FOUND',
       `Абзац ${input.paragraphNo} не найден в этом приключении`,
       404,
     )
@@ -43,7 +43,7 @@ export async function openParagraph(input: {
 
   return prisma.session.update({
     where: { id: session.id },
-    data: { currentParagraphNo: paragraph.number, phase: "ADVENTURE" },
+    data: { currentParagraphNo: paragraph.number, phase: 'ADVENTURE' },
   })
 }
 
@@ -59,12 +59,12 @@ export async function castVote(input: {
   const session = await loadSessionWithParagraph(input.sessionCode)
 
   if (!session.currentParagraphNo) {
-    throw new GameError("PARAGRAPH_NOT_FOUND", "Сейчас нет открытого абзаца", 409)
+    throw new GameError('PARAGRAPH_NOT_FOUND', 'Сейчас нет открытого абзаца', 409)
   }
 
   const choice = await prisma.choice.findUnique({ where: { id: input.choiceId } })
   if (!choice) {
-    throw new GameError("CHOICE_NOT_FOUND", "Вариант не найден", 404)
+    throw new GameError('CHOICE_NOT_FOUND', 'Вариант не найден', 404)
   }
 
   return prisma.vote.upsert({
@@ -85,14 +85,11 @@ export async function castVote(input: {
   })
 }
 
-export async function withdrawVote(input: {
-  sessionCode: string
-  participantId: string
-}) {
+export async function withdrawVote(input: { sessionCode: string; participantId: string }) {
   const session = await loadSessionWithParagraph(input.sessionCode)
 
   if (!session.currentParagraphNo) {
-    throw new GameError("PARAGRAPH_NOT_FOUND", "Сейчас нет открытого абзаца", 409)
+    throw new GameError('PARAGRAPH_NOT_FOUND', 'Сейчас нет открытого абзаца', 409)
   }
 
   await prisma.vote.deleteMany({
@@ -109,16 +106,12 @@ export async function withdrawVote(input: {
  * Пишется в отдельную таблицу, поэтому в истории партии
  * остаётся, кто именно решал.
  */
-export async function decide(input: {
-  sessionCode: string
-  actorId: string
-  choiceId: string
-}) {
+export async function decide(input: { sessionCode: string; actorId: string; choiceId: string }) {
   const session = await loadSessionWithParagraph(input.sessionCode)
   const actor = requireLeaderParticipant(session, input.actorId)
 
   if (!session.currentParagraphNo) {
-    throw new GameError("PARAGRAPH_NOT_FOUND", "Нет открытого абзаца", 409)
+    throw new GameError('PARAGRAPH_NOT_FOUND', 'Нет открытого абзаца', 409)
   }
 
   const choice = await prisma.choice.findUnique({
@@ -127,15 +120,11 @@ export async function decide(input: {
   })
 
   if (!choice) {
-    throw new GameError("CHOICE_NOT_FOUND", "Вариант не найден", 404)
+    throw new GameError('CHOICE_NOT_FOUND', 'Вариант не найден', 404)
   }
 
   if (choice.paragraph.number !== session.currentParagraphNo) {
-    throw new GameError(
-      "CHOICE_NOT_FOUND",
-      "Этот вариант относится к другому абзацу",
-      409,
-    )
+    throw new GameError('CHOICE_NOT_FOUND', 'Этот вариант относится к другому абзацу', 409)
   }
 
   const decision = await prisma.decision.upsert({
@@ -160,7 +149,7 @@ export async function decide(input: {
     data: {
       sessionId: session.id,
       round: session.round,
-      phase: "ADVENTURE",
+      phase: 'ADVENTURE',
       paragraphNo: session.currentParagraphNo,
       note: `Лидер (${actor.name}) решил: ${choice.label}`,
     },

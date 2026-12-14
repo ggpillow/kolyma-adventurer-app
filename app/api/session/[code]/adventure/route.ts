@@ -1,17 +1,17 @@
-import { NextResponse } from "next/server"
-import { prisma } from "@/lib/prisma"
-import { resolveAdventure } from "@/lib/server/adventure"
+import { NextResponse } from 'next/server'
+import { prisma } from '@/lib/prisma'
+import { resolveAdventure } from '@/lib/server/adventure'
 
-export const dynamic = "force-dynamic"
+export const dynamic = 'force-dynamic'
 
 type Body = { token: string; slug: string }
 
 function parseBody(raw: unknown): Body | null {
-  if (typeof raw !== "object" || raw === null) return null
+  if (typeof raw !== 'object' || raw === null) return null
 
   const record = raw as Record<string, unknown>
-  const token = typeof record.token === "string" ? record.token : ""
-  const slug = typeof record.slug === "string" ? record.slug : ""
+  const token = typeof record.token === 'string' ? record.token : ''
+  const slug = typeof record.slug === 'string' ? record.slug : ''
 
   if (!token || !slug) return null
   return { token, slug }
@@ -35,18 +35,24 @@ async function requireCreator(
   })
 
   if (!participant || participant.session.code !== code.toUpperCase()) {
-    return { ok: false, response: NextResponse.json({ message: "Чужое устройство" }, { status: 403 }) }
-  }
-
-  if (participant.role !== "CREATOR") {
     return {
       ok: false,
-      response: NextResponse.json({ message: "Сюжет выбирает создатель партии" }, { status: 403 }),
+      response: NextResponse.json({ message: 'Чужое устройство' }, { status: 403 }),
     }
   }
 
-  if (participant.session.status !== "LOBBY") {
-    return { ok: false, response: NextResponse.json({ message: "Партия уже началась" }, { status: 409 }) }
+  if (participant.role !== 'CREATOR') {
+    return {
+      ok: false,
+      response: NextResponse.json({ message: 'Сюжет выбирает создатель партии' }, { status: 403 }),
+    }
+  }
+
+  if (participant.session.status !== 'LOBBY') {
+    return {
+      ok: false,
+      response: NextResponse.json({ message: 'Партия уже началась' }, { status: 409 }),
+    }
   }
 
   return {
@@ -63,7 +69,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
   const body = parseBody(raw)
 
   if (!body) {
-    return NextResponse.json({ message: "Нужны токен и сюжет" }, { status: 400 })
+    return NextResponse.json({ message: 'Нужны токен и сюжет' }, { status: 400 })
   }
 
   const access = await requireCreator(body.token, code)

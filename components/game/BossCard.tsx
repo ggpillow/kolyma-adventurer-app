@@ -1,15 +1,15 @@
-"use client"
+'use client'
 
-import type { Snapshot } from "@/lib/client/useTable"
-import { BOSSES } from "@/lib/content/bestiary"
-import { Icon } from "./Icon"
+import type { Snapshot } from '@/lib/client/useTable'
+import { BOSSES } from '@/lib/content/bestiary'
+import { Icon } from './Icon'
 
 const INTENTS = [
-  { title: "Идёт напрямик", hint: "не ищет обхода, гасит свет и шум" },
-  { title: "Обходит сбоку", hint: "пропадает из виду на один ход" },
-  { title: "Бьёт по слабому", hint: "целится в того, у кого меньше здоровья" },
-  { title: "Загоняет", hint: "отрезает путь к отступлению" },
-  { title: "Выжидает", hint: "ход пропускает, но копит силы" },
+  { title: 'Идёт напрямик', hint: 'не ищет обхода, гасит свет и шум' },
+  { title: 'Обходит сбоку', hint: 'пропадает из виду на один ход' },
+  { title: 'Бьёт по слабому', hint: 'целится в того, у кого меньше здоровья' },
+  { title: 'Загоняет', hint: 'отрезает путь к отступлению' },
+  { title: 'Выжидает', hint: 'ход пропускает, но копит силы' },
 ]
 
 function pick(seed: string, size: number) {
@@ -25,7 +25,7 @@ export function BossCard({
   players,
 }: {
   adventureSlug: string
-  encounter: NonNullable<Snapshot["encounter"]>
+  encounter: NonNullable<Snapshot['encounter']>
   round: number
   players: number
 }) {
@@ -45,34 +45,34 @@ export function BossCard({
     : null
 
   return (
-    <section className="rounded-[var(--radius-card)] border border-copper/35 bg-copper/5 p-4">
+    <section className="border-copper/35 bg-copper/5 rounded-[var(--radius-card)] border p-4">
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 shrink-0 text-copper">
+        <span className="text-copper mt-0.5 shrink-0">
           <Icon name="combat" className="h-5 w-5" />
         </span>
 
         <div className="min-w-0 flex-1">
-          <p className="text-[14px] text-bone">
+          <p className="text-bone text-[14px]">
             {encounter.name}
             <span className="text-ash"> · осталось {encounter.healthRemaining}</span>
           </p>
 
           {boss ? (
             <>
-              <p className="mt-1 text-[12px] leading-relaxed text-smoke">{boss.short}</p>
-              <p className="mt-1.5 text-[11px] text-ash">
+              <p className="text-smoke mt-1 text-[12px] leading-relaxed">{boss.short}</p>
+              <p className="text-ash mt-1.5 text-[11px]">
                 Урон {boss.damage}
-                {health ? ` · здоровье ${health}` : ""}
-                {boss.healthRule ? ` · ${boss.healthRule}` : ""}
+                {health ? ` · здоровье ${health}` : ''}
+                {boss.healthRule ? ` · ${boss.healthRule}` : ''}
               </p>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-ash">Особое: {boss.special}</p>
+              <p className="text-ash mt-1.5 text-[11px] leading-relaxed">Особое: {boss.special}</p>
             </>
           ) : null}
 
-          <p className="mt-2 text-[12px] leading-relaxed text-smoke">
+          <p className="text-smoke mt-2 text-[12px] leading-relaxed">
             В этот ход: <span className="text-copper">{intent.title}</span> — {intent.hint}.
           </p>
-          <p className="mt-1 text-[11px] text-ash">Кубики и жетоны здоровья — на столе.</p>
+          <p className="text-ash mt-1 text-[11px]">Кубики и жетоны здоровья — на столе.</p>
         </div>
       </div>
     </section>

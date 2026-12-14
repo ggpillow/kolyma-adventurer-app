@@ -11,7 +11,7 @@ const keyOf = (code: string) => `kolyma:seats:${normalize(code)}`
 const legacyKeyOf = (code: string) => `kolyma:seat:${normalize(code)}`
 
 function read(code: string): Store {
-  if (typeof window === "undefined") return { active: null, seats: [] }
+  if (typeof window === 'undefined') return { active: null, seats: [] }
 
   try {
     const raw = window.localStorage.getItem(keyOf(code))
@@ -47,7 +47,7 @@ export function getSeat(code: string): StoredSeat | null {
 
 /** Новое место становится активным: после создания или входа по коду */
 export function saveSeat(code: string, seat: StoredSeat) {
-  if (typeof window === "undefined") return
+  if (typeof window === 'undefined') return
   const store = read(code)
   write(code, {
     active: seat.participantId,
@@ -59,7 +59,7 @@ export const setSeat = saveSeat
 
 /** Ещё один игрок на этом устройстве, активный не меняется */
 export function addSeat(code: string, seat: StoredSeat) {
-  if (typeof window === "undefined") return
+  if (typeof window === 'undefined') return
   const store = read(code)
   write(code, {
     active: store.active ?? seat.participantId,
@@ -68,7 +68,7 @@ export function addSeat(code: string, seat: StoredSeat) {
 }
 
 export function setActiveSeat(code: string, participantId: string): StoredSeat | null {
-  if (typeof window === "undefined") return null
+  if (typeof window === 'undefined') return null
   const store = read(code)
   const seat = store.seats.find((item) => item.participantId === participantId)
   if (!seat) return null
@@ -77,7 +77,7 @@ export function setActiveSeat(code: string, participantId: string): StoredSeat |
 }
 
 export function clearSeat(code: string) {
-  if (typeof window === "undefined") return
+  if (typeof window === 'undefined') return
   window.localStorage.removeItem(keyOf(code))
   window.localStorage.removeItem(legacyKeyOf(code))
 }

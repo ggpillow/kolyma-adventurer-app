@@ -1,6 +1,6 @@
-import { prisma } from "../prisma"
-import { GameError } from "./errors"
-import { requireActions } from "./turn"
+import { prisma } from '../prisma'
+import { GameError } from './errors'
+import { requireActions } from './turn'
 
 // ─── Загрузка карты ─────────────────────────────────────────────────
 
@@ -21,44 +21,37 @@ async function loadCardForGive(cardId: string) {
 // ─── Типы-срезы ─────────────────────────────────────────────────────
 
 type CardWithRelations = NonNullable<Awaited<ReturnType<typeof loadCard>>>
-type CharacterStateRow = NonNullable<
-  Awaited<ReturnType<typeof prisma.characterState.findFirst>>
->
+type CharacterStateRow = NonNullable<Awaited<ReturnType<typeof prisma.characterState.findFirst>>>
 type TxClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0]
 
 // ─── Проверки ───────────────────────────────────────────────────────
 
 /** Карта существует и ещё не израсходована. Возвращает суженный тип. */
-function requireUsableCard<T extends { consumed: boolean }>(
-  card: T | null,
-): T & object {
+function requireUsableCard<T extends { consumed: boolean }>(card: T | null): T & object {
   if (!card || card.consumed) {
-    throw new GameError("CARD_NOT_FOUND", "Карта не найдена", 404)
+    throw new GameError('CARD_NOT_FOUND', 'Карта не найдена', 404)
   }
   return card
 }
 
 /** Карта принадлежит указанной партии (по коду из запроса). */
-function assertSameSession(
-  card: { session: { code: string } },
-  sessionCode: string,
-) {
+function assertSameSession(card: { session: { code: string } }, sessionCode: string) {
   if (card.session.code !== sessionCode.toUpperCase()) {
-    throw new GameError("CARD_NOT_FOUND", "Карта из другой партии", 404)
+    throw new GameError('CARD_NOT_FOUND', 'Карта из другой партии', 404)
   }
 }
 
 /** Карта принадлежит указанному участнику. */
 function assertOwnedBy(card: { participantId: string }, participantId: string) {
   if (card.participantId !== participantId) {
-    throw new GameError("NOT_A_PARTICIPANT", "Это не ваша карта", 403)
+    throw new GameError('NOT_A_PARTICIPANT', 'Это не ваша карта', 403)
   }
 }
 
 /** Применять можно только предметы и сокровища. */
 function assertApplicable(card: { kind: string }) {
-  if (card.kind !== "ITEM" && card.kind !== "TREASURE") {
-    throw new GameError("CARD_NOT_FOUND", "Эту карту нельзя применить", 409)
+  if (card.kind !== 'ITEM' && card.kind !== 'TREASURE') {
+    throw new GameError('CARD_NOT_FOUND', 'Эту карту нельзя применить', 409)
   }
 }
 
@@ -72,7 +65,7 @@ function isFreeToUse(card: CardWithRelations): boolean {
 
 function cardDisplayName(card: CardWithRelations): string {
   const named = card.item?.name ?? card.treasure?.name
-  if (!named) return "карта"
+  if (!named) return 'карта'
   return named
 }
 
@@ -82,27 +75,21 @@ function nextDurability(card: CardWithRelations): number | null {
 }
 
 function isSpent(card: CardWithRelations, next: number | null): boolean {
-  if (card.kind === "TREASURE") {
+  if (card.kind === 'TREASURE') {
     return card.treasure?.singleUse ?? true
   }
   if (next === null) return false
   return next <= 0
 }
 
-function shouldAttachBackpack(
-  card: CardWithRelations,
-  state: CharacterStateRow,
-): boolean {
+function shouldAttachBackpack(card: CardWithRelations, state: CharacterStateRow): boolean {
   if (!card.item?.isBackpack) return false
   return !state.hasBackpack
 }
 
 // ─── Загрузка персонажа ─────────────────────────────────────────────
 
-async function loadCharacterState(
-  card: CardWithRelations,
-  characterStateId: string | undefined,
-) {
+async function loadCharacterState(card: CardWithRelations, characterStateId: string | undefined) {
   const state = characterStateId
     ? await prisma.characterState.findUnique({
         where: { id: characterStateId },
@@ -114,7 +101,7 @@ async function loadCharacterState(
       })
 
   if (!state) {
-    throw new GameError("CHARACTER_NOT_FOUND", "Персонаж не найден", 404)
+    throw new GameError('CHARACTER_NOT_FOUND', 'Персонаж не найден', 404)
   }
   return state
 }
@@ -153,7 +140,7 @@ async function applyItemUse(
     data: {
       sessionId: card.sessionId,
       round: 0,
-      phase: "HEROES",
+      phase: 'HEROES',
       note: `${card.participant.name} применил: ${cardDisplayName(card)}`,
     },
   })
@@ -207,7 +194,7 @@ export async function giveCard(input: {
   })
 
   if (state?.exchangeUsed) {
-    throw new GameError("INVALID_INPUT", "Обмен уже был в этом ходу", 409)
+    throw new GameError('INVALID_INPUT', 'Обмен уже был в этом ходу', 409)
   }
 
   const target = await prisma.participant.findUnique({
@@ -215,7 +202,7 @@ export async function giveCard(input: {
   })
 
   if (!target || target.sessionId !== candidate.sessionId) {
-    throw new GameError("NOT_A_PARTICIPANT", "Получатель не найден", 404)
+    throw new GameError('NOT_A_PARTICIPANT', 'Получатель не найден', 404)
   }
 
   return prisma.$transaction(async (tx) => {

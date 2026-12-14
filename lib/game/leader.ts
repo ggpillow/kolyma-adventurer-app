@@ -1,4 +1,4 @@
-import { GameError } from "./errors"
+import { GameError } from './errors'
 
 export function requireLeaderParticipant(
   session: {
@@ -10,11 +10,11 @@ export function requireLeaderParticipant(
   const actor = session.participants.find((participant) => participant.id === actorId)
 
   if (!actor) {
-    throw new GameError("NOT_A_PARTICIPANT", "Участник не найден", 404)
+    throw new GameError('NOT_A_PARTICIPANT', 'Участник не найден', 404)
   }
 
   if (actor.seat !== session.leaderSeat) {
-    throw new GameError("NOT_LEADER", "Решает только лидер группы", 403)
+    throw new GameError('NOT_LEADER', 'Решает только лидер группы', 403)
   }
 
   return actor

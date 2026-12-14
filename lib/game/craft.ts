@@ -1,8 +1,8 @@
-import { prisma } from "../prisma"
-import { GameError } from "./errors"
-import { planCraft } from "./craftPlan"
-import { requireActions } from "./turn"
-import { clampEnergy } from "./rules"
+import { prisma } from '../prisma'
+import { GameError } from './errors'
+import { planCraft } from './craftPlan'
+import { requireActions } from './turn'
+import { clampEnergy } from './rules'
 
 export async function craftItem(input: {
   sessionCode: string
@@ -16,7 +16,7 @@ export async function craftItem(input: {
   })
 
   if (!participant || participant.session.code !== input.sessionCode.toUpperCase()) {
-    throw new GameError("NOT_A_PARTICIPANT", "Участник не найден", 404)
+    throw new GameError('NOT_A_PARTICIPANT', 'Участник не найден', 404)
   }
 
   const state = input.characterStateId
@@ -24,7 +24,7 @@ export async function craftItem(input: {
     : participant.characters[0]
 
   if (!state) {
-    throw new GameError("CHARACTER_NOT_FOUND", "Сначала выберите персонажа", 409)
+    throw new GameError('CHARACTER_NOT_FOUND', 'Сначала выберите персонажа', 409)
   }
 
   await requireActions(state.id, 1)
@@ -35,12 +35,12 @@ export async function craftItem(input: {
   })
 
   if (!recipe) {
-    throw new GameError("RECIPE_NOT_AVAILABLE", "Рецепт не найден", 404)
+    throw new GameError('RECIPE_NOT_AVAILABLE', 'Рецепт не найден', 404)
   }
 
   if (state.energy < recipe.energyCost) {
     throw new GameError(
-      "NOT_ENOUGH_ENERGY",
+      'NOT_ENOUGH_ENERGY',
       `Энергии ${state.energy}, нужно ${recipe.energyCost}`,
       409,
     )
@@ -51,7 +51,7 @@ export async function craftItem(input: {
       sessionId: participant.sessionId,
       participantId: participant.id,
       consumed: false,
-      kind: { in: ["RESOURCE", "WATER"] },
+      kind: { in: ['RESOURCE', 'WATER'] },
     },
   })
 
@@ -67,11 +67,7 @@ export async function craftItem(input: {
   )
 
   if (plan.missing > 0) {
-    throw new GameError(
-      "RECIPE_NOT_AVAILABLE",
-      `Не хватает ресурсов: ${plan.missing}`,
-      409,
-    )
+    throw new GameError('RECIPE_NOT_AVAILABLE', `Не хватает ресурсов: ${plan.missing}`, 409)
   }
 
   return prisma.$transaction(async (tx) => {
@@ -92,7 +88,7 @@ export async function craftItem(input: {
       data: {
         sessionId: participant.sessionId,
         participantId: participant.id,
-        kind: "ITEM",
+        kind: 'ITEM',
         itemId: recipe.resultItemId,
         durabilityLeft: recipe.resultItem.durability,
       },
@@ -111,7 +107,7 @@ export async function listRecipesWithAvailability(input: {
   })
 
   if (!participant || participant.session.code !== input.sessionCode.toUpperCase()) {
-    throw new GameError("NOT_A_PARTICIPANT", "Участник не найден", 404)
+    throw new GameError('NOT_A_PARTICIPANT', 'Участник не найден', 404)
   }
 
   const hand = await prisma.inventoryCard.findMany({
@@ -119,7 +115,7 @@ export async function listRecipesWithAvailability(input: {
       sessionId: participant.sessionId,
       participantId: participant.id,
       consumed: false,
-      kind: { in: ["RESOURCE", "WATER"] },
+      kind: { in: ['RESOURCE', 'WATER'] },
     },
   })
 

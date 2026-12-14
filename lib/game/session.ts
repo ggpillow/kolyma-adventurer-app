@@ -1,24 +1,21 @@
-import { prisma } from "../prisma"
-import { GameError } from "./errors"
-import { generateParticipantToken, generateSessionCode } from "./codes"
+import { prisma } from '../prisma'
+import { GameError } from './errors'
+import { generateParticipantToken, generateSessionCode } from './codes'
 
 const MAX_CODE_ATTEMPTS = 10
 
-export async function createSession(input: {
-  adventureSlug: string
-  participantName: string
-}) {
+export async function createSession(input: { adventureSlug: string; participantName: string }) {
   const adventure = await prisma.adventure.findUnique({
     where: { slug: input.adventureSlug },
   })
 
   if (!adventure) {
-    throw new GameError("SESSION_NOT_FOUND", "Приключение не найдено", 404)
+    throw new GameError('SESSION_NOT_FOUND', 'Приключение не найдено', 404)
   }
 
   const name = input.participantName.trim()
   if (name.length === 0) {
-    throw new GameError("INVALID_INPUT", "Имя не может быть пустым", 422)
+    throw new GameError('INVALID_INPUT', 'Имя не может быть пустым', 422)
   }
 
   const code = await generateUniqueCode()
@@ -33,7 +30,7 @@ export async function createSession(input: {
         create: {
           name,
           seat: 0,
-          role: "CREATOR",
+          role: 'CREATOR',
           token,
           connected: true,
         },
@@ -52,7 +49,7 @@ async function generateUniqueCode(): Promise<string> {
     if (!existing) return code
   }
 
-  throw new GameError("INVALID_INPUT", "Не удалось создать код партии", 500)
+  throw new GameError('INVALID_INPUT', 'Не удалось создать код партии', 500)
 }
 
 export async function joinSession(input: { code: string; name: string }) {
@@ -62,20 +59,20 @@ export async function joinSession(input: { code: string; name: string }) {
   })
 
   if (!session) {
-    throw new GameError("SESSION_NOT_FOUND", "Партия с таким кодом не найдена", 404)
+    throw new GameError('SESSION_NOT_FOUND', 'Партия с таким кодом не найдена', 404)
   }
 
-  if (session.status !== "LOBBY" && session.participants.length >= session.adventure.maxPlayers) {
-    throw new GameError("SESSION_FULL", "В партии уже максимум игроков", 409)
+  if (session.status !== 'LOBBY' && session.participants.length >= session.adventure.maxPlayers) {
+    throw new GameError('SESSION_FULL', 'В партии уже максимум игроков', 409)
   }
 
   if (session.participants.length >= session.adventure.maxPlayers) {
-    throw new GameError("SESSION_FULL", "В партии уже максимум игроков", 409)
+    throw new GameError('SESSION_FULL', 'В партии уже максимум игроков', 409)
   }
 
   const name = input.name.trim()
   if (name.length === 0) {
-    throw new GameError("INVALID_INPUT", "Имя не может быть пустым", 422)
+    throw new GameError('INVALID_INPUT', 'Имя не может быть пустым', 422)
   }
 
   const taken = session.participants.some(
@@ -83,7 +80,7 @@ export async function joinSession(input: { code: string; name: string }) {
   )
 
   if (taken) {
-    throw new GameError("NAME_TAKEN", "Такое имя в партии уже занято", 409)
+    throw new GameError('NAME_TAKEN', 'Такое имя в партии уже занято', 409)
   }
 
   const seats = new Set(session.participants.map((participant) => participant.seat))
@@ -97,7 +94,7 @@ export async function joinSession(input: { code: string; name: string }) {
       sessionId: session.id,
       name,
       seat,
-      role: "PLAYER",
+      role: 'PLAYER',
       token,
       connected: true,
     },
@@ -114,21 +111,21 @@ export async function startSession(input: { sessionCode: string; actorId: string
   })
 
   if (!session) {
-    throw new GameError("SESSION_NOT_FOUND", "Партия не найдена", 404)
+    throw new GameError('SESSION_NOT_FOUND', 'Партия не найдена', 404)
   }
 
   const actor = session.participants.find((p) => p.id === input.actorId)
   if (!actor) {
-    throw new GameError("NOT_A_PARTICIPANT", "Участник не найден", 404)
+    throw new GameError('NOT_A_PARTICIPANT', 'Участник не найден', 404)
   }
 
-  if (actor.role !== "CREATOR") {
-    throw new GameError("NOT_A_PARTICIPANT", "Начать партию может создатель", 403)
+  if (actor.role !== 'CREATOR') {
+    throw new GameError('NOT_A_PARTICIPANT', 'Начать партию может создатель', 403)
   }
 
   if (session.participants.length < session.adventure.minPlayers) {
     throw new GameError(
-      "SESSION_NOT_STARTED",
+      'SESSION_NOT_STARTED',
       `Нужно минимум ${session.adventure.minPlayers} игроков`,
       409,
     )
@@ -136,7 +133,7 @@ export async function startSession(input: { sessionCode: string; actorId: string
 
   return prisma.session.update({
     where: { id: session.id },
-    data: { status: "PLAYING", round: 1, phase: "ADVENTURE" },
+    data: { status: 'PLAYING', round: 1, phase: 'ADVENTURE' },
   })
 }
 
@@ -151,12 +148,12 @@ export async function finishSession(input: {
   })
 
   if (!session) {
-    throw new GameError("SESSION_NOT_FOUND", "Партия не найдена", 404)
+    throw new GameError('SESSION_NOT_FOUND', 'Партия не найдена', 404)
   }
 
   const actor = session.participants.find((p) => p.id === input.actorId)
-  if (!actor || actor.role !== "CREATOR") {
-    throw new GameError("NOT_A_PARTICIPANT", "Завершить партию может создатель", 403)
+  if (!actor || actor.role !== 'CREATOR') {
+    throw new GameError('NOT_A_PARTICIPANT', 'Завершить партию может создатель', 403)
   }
 
   await prisma.timelineEntry.create({
@@ -164,12 +161,12 @@ export async function finishSession(input: {
       sessionId: session.id,
       round: session.round,
       phase: session.phase,
-      note: input.reason ?? "Партия завершена",
+      note: input.reason ?? 'Партия завершена',
     },
   })
 
   return prisma.session.update({
     where: { id: session.id },
-    data: { status: "FINISHED" },
+    data: { status: 'FINISHED' },
   })
 }

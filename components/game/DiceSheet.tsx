@@ -1,13 +1,14 @@
-"use client"
+'use client'
 
-import { useState } from "react"
-import { Sheet } from "@/components/ui/Sheet"
-import { Button } from "@/components/ui/Button"
+import { useState } from 'react'
+import { Sheet } from '@/components/ui/Sheet'
+import { Button } from '@/components/ui/Button'
 
 const FACES = [1, 2, 3, 4, 5, 6]
 
 function faceClass(params: { chosen: boolean; active: boolean }): string {
-  const base = "flex h-11 items-center justify-center rounded-[10px] border text-[15px] tabular-nums transition"
+  const base =
+    'flex h-11 items-center justify-center rounded-[10px] border text-[15px] tabular-nums transition'
   if (params.chosen) return `${base} border-ice bg-ice/15 text-bone`
   if (params.active) return `${base} border-edge bg-raised text-bone`
   return `${base} border-edge bg-surface text-smoke hover:border-ice/40`
@@ -55,7 +56,7 @@ export function DiceSheet({
           <div key={label}>
             <div className="mb-2 flex items-center justify-between">
               <span className="label-caps">{label}</span>
-              <span className="text-[13px] tabular-nums text-bone">{values[row] ?? "—"}</span>
+              <span className="text-bone text-[13px] tabular-nums">{values[row] ?? '—'}</span>
             </div>
 
             <div className="grid grid-cols-6 gap-1.5">

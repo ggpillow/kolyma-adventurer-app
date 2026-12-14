@@ -1,4 +1,4 @@
-"use client"
+'use client'
 
 export function FoldedNotice({
   number,
@@ -10,14 +10,14 @@ export function FoldedNotice({
   onUnfold: () => void
 }) {
   return (
-    <div className="rounded-[var(--radius-card)] border border-dashed border-edge bg-surface/50 px-4 py-4 text-center">
-      <p className="text-[13px] text-smoke">
-        Абзац {number} свёрнут{ending ? " · это концовка" : ""}
+    <div className="border-edge bg-surface/50 rounded-[var(--radius-card)] border border-dashed px-4 py-4 text-center">
+      <p className="text-smoke text-[13px]">
+        Абзац {number} свёрнут{ending ? ' · это концовка' : ''}
       </p>
       <button
         type="button"
         onClick={onUnfold}
-        className="mt-3 h-10 rounded-[var(--radius-btn)] border border-edge px-4 text-[13px] text-bone transition hover:bg-raised"
+        className="border-edge text-bone hover:bg-raised mt-3 h-10 rounded-[var(--radius-btn)] border px-4 text-[13px] transition"
       >
         Вернуться к тексту
       </button>

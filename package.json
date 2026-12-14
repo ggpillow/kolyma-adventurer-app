@@ -14,7 +14,9 @@
     "db:generate": "prisma generate",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "prepare": "husky"
+    "prepare": "husky",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
@@ -45,14 +47,15 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
     "postcss": "^8.5.32",
+    "prettier": "^3.10.2",
+    "prettier-plugin-tailwindcss": "^0.8.1",
     "prisma": "7.10.1",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5"
   },
   "lint-staged": {
-    "*.{ts,tsx}": [
-      "eslint"
-    ]
+    "*.{ts,tsx}": "eslint --fix --no-warn-ignored",
+    "*.{ts,tsx,json,css}": "prettier --write --ignore-unknown"
   }
 }

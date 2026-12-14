@@ -1,6 +1,6 @@
-import { prisma } from "../prisma"
-import { GameError } from "./errors"
-import { requireLeaderParticipant } from "./leader"
+import { prisma } from '../prisma'
+import { GameError } from './errors'
+import { requireLeaderParticipant } from './leader'
 
 /**
  * Жетон преследователя ставится на ближайший привал,
@@ -17,21 +17,19 @@ export async function spawnPursuer(input: {
   })
 
   if (!session) {
-    throw new GameError("SESSION_NOT_FOUND", "Партия не найдена", 404)
+    throw new GameError('SESSION_NOT_FOUND', 'Партия не найдена', 404)
   }
 
   requireLeaderParticipant(session, input.actorId)
 
-  const allCampsitesCollected =
-    session.campsitesCollected >= session.adventure.campsiteCount
+  const allCampsitesCollected = session.campsitesCollected >= session.adventure.campsiteCount
 
   const pursuer = await prisma.pursuerToken.create({
     data: {
       sessionId: session.id,
-      label: "Преследователь",
+      label: 'Преследователь',
       locationNote:
-        input.locationNote ??
-        (allCampsitesCollected ? "Тайл выхода" : "Ближайший привал"),
+        input.locationNote ?? (allCampsitesCollected ? 'Тайл выхода' : 'Ближайший привал'),
     },
   })
 
@@ -39,7 +37,7 @@ export async function spawnPursuer(input: {
     data: {
       sessionId: session.id,
       round: session.round,
-      phase: "PURSUERS",
+      phase: 'PURSUERS',
       note: `Появился преследователь: ${pursuer.locationNote}`,
     },
   })
@@ -64,7 +62,7 @@ export async function stepPursuer(input: {
   })
 
   if (!session) {
-    throw new GameError("SESSION_NOT_FOUND", "Партия не найдена", 404)
+    throw new GameError('SESSION_NOT_FOUND', 'Партия не найдена', 404)
   }
 
   requireLeaderParticipant(session, input.actorId)
@@ -74,14 +72,14 @@ export async function stepPursuer(input: {
   })
 
   if (!pursuer) {
-    throw new GameError("ENCOUNTER_NOT_FOUND", "Преследователь не найден", 404)
+    throw new GameError('ENCOUNTER_NOT_FOUND', 'Преследователь не найден', 404)
   }
 
   await prisma.timelineEntry.create({
     data: {
       sessionId: session.id,
       round: session.round,
-      phase: "PURSUERS",
+      phase: 'PURSUERS',
       note: `Преследователь: шаг ${input.step} к группе`,
     },
   })
@@ -93,18 +91,14 @@ export async function stepPursuer(input: {
  * Преследователь настиг группу.
  * Жетон снимается с поля, дальше лидер тянет карту врага — начинается бой.
  */
-export async function catchUp(input: {
-  sessionCode: string
-  actorId: string
-  pursuerId: string
-}) {
+export async function catchUp(input: { sessionCode: string; actorId: string; pursuerId: string }) {
   const session = await prisma.session.findUnique({
     where: { code: input.sessionCode.toUpperCase() },
     include: { participants: true },
   })
 
   if (!session) {
-    throw new GameError("SESSION_NOT_FOUND", "Партия не найдена", 404)
+    throw new GameError('SESSION_NOT_FOUND', 'Партия не найдена', 404)
   }
 
   requireLeaderParticipant(session, input.actorId)
@@ -114,7 +108,7 @@ export async function catchUp(input: {
   })
 
   if (!pursuer) {
-    throw new GameError("ENCOUNTER_NOT_FOUND", "Преследователь не найден", 404)
+    throw new GameError('ENCOUNTER_NOT_FOUND', 'Преследователь не найден', 404)
   }
 
   await prisma.pursuerToken.update({
@@ -126,8 +120,8 @@ export async function catchUp(input: {
     data: {
       sessionId: session.id,
       round: session.round,
-      phase: "PURSUERS",
-      note: "Преследователь настиг группу. Нужно тянуть карту врага",
+      phase: 'PURSUERS',
+      note: 'Преследователь настиг группу. Нужно тянуть карту врага',
     },
   })
 

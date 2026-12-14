@@ -1,12 +1,12 @@
-import { prisma } from "@/lib/prisma"
-import { ok, toErrorResponse } from "@/lib/api/respond"
+import { prisma } from '@/lib/prisma'
+import { ok, toErrorResponse } from '@/lib/api/respond'
 
-export const dynamic = "force-dynamic"
+export const dynamic = 'force-dynamic'
 
 export async function GET() {
   try {
     const adventures = await prisma.adventure.findMany({
-      orderBy: { difficulty: "asc" },
+      orderBy: { difficulty: 'asc' },
       select: {
         slug: true,
         title: true,

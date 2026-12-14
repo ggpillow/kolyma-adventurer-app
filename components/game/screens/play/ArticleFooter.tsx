@@ -1,4 +1,4 @@
-"use client"
+'use client'
 
 export function ArticleFooter({
   canEnd,
@@ -20,7 +20,7 @@ export function ArticleFooter({
         <button
           type="button"
           onClick={onFold}
-          className="flex h-11 flex-1 items-center justify-center rounded-[var(--radius-btn)] border border-edge text-[14px] text-bone transition hover:border-ice/40 hover:bg-raised"
+          className="border-edge text-bone hover:border-ice/40 hover:bg-raised flex h-11 flex-1 items-center justify-center rounded-[var(--radius-btn)] border text-[14px] transition"
         >
           К вводу абзаца
         </button>
@@ -28,14 +28,16 @@ export function ArticleFooter({
           <button
             type="button"
             onClick={onEnding}
-            className="flex h-11 items-center justify-center rounded-[var(--radius-btn)] border border-copper/40 px-4 text-[14px] text-copper transition hover:bg-copper/10"
+            className="border-copper/40 text-copper hover:bg-copper/10 flex h-11 items-center justify-center rounded-[var(--radius-btn)] border px-4 text-[14px] transition"
           >
             Концовка
           </button>
         ) : null}
       </div>
       {ended ? (
-        <p className="mt-4 text-[11px] text-ash">Партия закончена. Дальше — только разговор о том, что было.</p>
+        <p className="text-ash mt-4 text-[11px]">
+          Партия закончена. Дальше — только разговор о том, что было.
+        </p>
       ) : null}
     </>
   )

@@ -1,11 +1,11 @@
-import { prisma } from "../prisma"
-import { GameError } from "./errors"
-import { clampEnergy, clampHealth } from "./rules"
-import { resetTurnResources } from "./turn"
+import { prisma } from '../prisma'
+import { GameError } from './errors'
+import { clampEnergy, clampHealth } from './rules'
+import { resetTurnResources } from './turn'
 
-type Phase = "ADVENTURE" | "HEROES" | "PURSUERS"
+type Phase = 'ADVENTURE' | 'HEROES' | 'PURSUERS'
 
-const PHASE_ORDER: Phase[] = ["ADVENTURE", "HEROES", "PURSUERS"]
+const PHASE_ORDER: Phase[] = ['ADVENTURE', 'HEROES', 'PURSUERS']
 
 async function loadSession(sessionCode: string) {
   const session = await prisma.session.findUnique({
@@ -13,14 +13,14 @@ async function loadSession(sessionCode: string) {
     include: {
       adventure: true,
       participants: {
-        orderBy: { seat: "asc" },
+        orderBy: { seat: 'asc' },
         include: { characters: { include: { character: true } } },
       },
     },
   })
 
   if (!session) {
-    throw new GameError("SESSION_NOT_FOUND", "Партия не найдена", 404)
+    throw new GameError('SESSION_NOT_FOUND', 'Партия не найдена', 404)
   }
 
   return session
@@ -33,11 +33,11 @@ function requireLeader(
   const actor = session.participants.find((participant) => participant.id === actorId)
 
   if (!actor) {
-    throw new GameError("NOT_A_PARTICIPANT", "Участник не найден", 404)
+    throw new GameError('NOT_A_PARTICIPANT', 'Участник не найден', 404)
   }
 
   if (actor.seat !== session.leaderSeat) {
-    throw new GameError("NOT_LEADER", "Сейчас не ваш жетон лидера", 403)
+    throw new GameError('NOT_LEADER', 'Сейчас не ваш жетон лидера', 403)
   }
 
   return actor
@@ -48,15 +48,12 @@ function requireLeader(
  * номер круга растёт, жетон лидера переходит дальше,
  * действия персонажей обновляются.
  */
-export async function advancePhase(input: {
-  sessionCode: string
-  actorId: string
-}) {
+export async function advancePhase(input: { sessionCode: string; actorId: string }) {
   const session = await loadSession(input.sessionCode)
   requireLeader(session, input.actorId)
 
-  if (session.status !== "PLAYING") {
-    throw new GameError("SESSION_NOT_STARTED", "Партия ещё не началась", 409)
+  if (session.status !== 'PLAYING') {
+    throw new GameError('SESSION_NOT_STARTED', 'Партия ещё не началась', 409)
   }
 
   const index = PHASE_ORDER.indexOf(session.phase as Phase)
@@ -75,7 +72,7 @@ export async function advancePhase(input: {
     data: {
       sessionId: session.id,
       round: session.round,
-      phase: "PURSUERS",
+      phase: 'PURSUERS',
       note: `Круг ${session.round} завершён. Лидер — место ${nextSeat}`,
     },
   })
@@ -84,7 +81,7 @@ export async function advancePhase(input: {
     where: { id: session.id },
     data: {
       round: session.round + 1,
-      phase: "ADVENTURE",
+      phase: 'ADVENTURE',
       currentParagraphNo: null,
       leaderSeat: nextSeat,
     },
@@ -105,9 +102,10 @@ export function nextLeaderSeat(session: {
   participants: { seat: number; characters: { eliminated: boolean }[] }[]
 }): number {
   const alive = session.participants
-    .filter((participant) =>
-      participant.characters.length === 0 ||
-      participant.characters.some((state) => !state.eliminated),
+    .filter(
+      (participant) =>
+        participant.characters.length === 0 ||
+        participant.characters.some((state) => !state.eliminated),
     )
     .sort((a, b) => a.seat - b.seat)
 
@@ -124,15 +122,12 @@ export function nextLeaderSeat(session: {
  * В конце фазы приключений на привале все восстанавливают
  * по 1 здоровью и по 1 энергии.
  */
-export async function collectCampsite(input: {
-  sessionCode: string
-  actorId: string
-}) {
+export async function collectCampsite(input: { sessionCode: string; actorId: string }) {
   const session = await loadSession(input.sessionCode)
   requireLeader(session, input.actorId)
 
   if (session.campsitesCollected >= session.adventure.campsiteCount) {
-    throw new GameError("INVALID_INPUT", "Все жетоны привала уже собраны", 409)
+    throw new GameError('INVALID_INPUT', 'Все жетоны привала уже собраны', 409)
   }
 
   await prisma.$transaction(async (tx) => {

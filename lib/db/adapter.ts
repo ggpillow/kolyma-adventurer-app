@@ -1,4 +1,4 @@
-import { PrismaPg } from "@prisma/adapter-pg"
+import { PrismaPg } from '@prisma/adapter-pg'
 
 export function createPrismaAdapter(connectionString: string) {
   return new PrismaPg({

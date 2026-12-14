@@ -1,17 +1,17 @@
-import { randomUUID } from "node:crypto"
-import { NextResponse } from "next/server"
-import { prisma } from "@/lib/prisma"
-import { heroByRef, type Hero } from "@/lib/content/characters"
-import { defaultAdventure } from "@/lib/server/adventure"
-import { MAX_PLAYERS_PER_SESSION } from "@/lib/game/rules"
-import { collectSeats, type Loose } from "@/lib/game/seats"
+import { randomUUID } from 'node:crypto'
+import { NextResponse } from 'next/server'
+import { prisma } from '@/lib/prisma'
+import { heroByRef, type Hero } from '@/lib/content/characters'
+import { defaultAdventure } from '@/lib/server/adventure'
+import { MAX_PLAYERS_PER_SESSION } from '@/lib/game/rules'
+import { collectSeats, type Loose } from '@/lib/game/seats'
 
-export const dynamic = "force-dynamic"
+export const dynamic = 'force-dynamic'
 
-const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
 function makeCode(length = 5) {
-  let out = ""
+  let out = ''
   for (let index = 0; index < length; index += 1) {
     out += ALPHABET[Math.floor(Math.random() * ALPHABET.length)]
   }
@@ -24,7 +24,7 @@ async function freeCode() {
     const busy = await prisma.session.findUnique({ where: { code }, select: { id: true } })
     if (!busy) return code
   }
-  throw new Error("Не удалось подобрать код партии")
+  throw new Error('Не удалось подобрать код партии')
 }
 
 async function resolveCharacter(hero: Hero) {
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     const seats = collectSeats(body)
 
     if (seats.length === 0) {
-      return NextResponse.json({ message: "Выберите героя" }, { status: 400 })
+      return NextResponse.json({ message: 'Выберите героя' }, { status: 400 })
     }
     if (seats.length > MAX_PLAYERS_PER_SESSION) {
       return NextResponse.json(
@@ -64,12 +64,12 @@ export async function POST(request: Request) {
 
     const heroes = seats.map((seat) => heroByRef(seat.heroId))
     if (heroes.some((hero) => !hero)) {
-      return NextResponse.json({ message: "Неизвестный герой" }, { status: 400 })
+      return NextResponse.json({ message: 'Неизвестный герой' }, { status: 400 })
     }
 
     const adventure = await defaultAdventure()
     if (!adventure) {
-      return NextResponse.json({ message: "В базе нет ни одного приключения" }, { status: 500 })
+      return NextResponse.json({ message: 'В базе нет ни одного приключения' }, { status: 500 })
     }
 
     const code = await freeCode()
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
             name: seat.name,
             seat: index,
             token: randomUUID(),
-            role: index === 0 ? "CREATOR" : "PLAYER",
+            role: index === 0 ? 'CREATOR' : 'PLAYER',
           })),
         },
       },
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
         code: true,
         participants: {
           select: { id: true, name: true, seat: true, token: true, role: true },
-          orderBy: { seat: "asc" },
+          orderBy: { seat: 'asc' },
         },
       },
     })
@@ -125,8 +125,9 @@ export async function POST(request: Request) {
       })),
     })
   } catch (error) {
-    const detail = error instanceof Error ? error.message.split("\n").slice(-3).join(" ") : String(error)
-    console.error("[session] create failed", error)
-    return NextResponse.json({ message: "Не удалось создать партию", detail }, { status: 500 })
+    const detail =
+      error instanceof Error ? error.message.split('\n').slice(-3).join(' ') : String(error)
+    console.error('[session] create failed', error)
+    return NextResponse.json({ message: 'Не удалось создать партию', detail }, { status: 500 })
   }
 }

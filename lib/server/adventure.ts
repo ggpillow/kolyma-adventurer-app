@@ -1,5 +1,5 @@
-import { prisma } from "@/lib/prisma"
-import { ADVENTURES } from "@/lib/content/adventures"
+import { prisma } from '@/lib/prisma'
+import { ADVENTURES } from '@/lib/content/adventures'
 
 const first = ADVENTURES[0]
 

@@ -1,19 +1,16 @@
-import { listRecipesWithAvailability } from "@/lib/game/craft"
-import { requireParticipant } from "@/lib/game/auth"
-import { ok, toErrorResponse } from "@/lib/api/respond"
+import { listRecipesWithAvailability } from '@/lib/game/craft'
+import { requireParticipant } from '@/lib/game/auth'
+import { ok, toErrorResponse } from '@/lib/api/respond'
 
-export const dynamic = "force-dynamic"
+export const dynamic = 'force-dynamic'
 
-export async function GET(
-  request: Request,
-  context: { params: Promise<{ code: string }> },
-) {
+export async function GET(request: Request, context: { params: Promise<{ code: string }> }) {
   try {
     const { code } = await context.params
-    const token = request.headers.get("x-participant-token")
+    const token = request.headers.get('x-participant-token')
 
     if (!token) {
-      return ok({ error: "NOT_A_PARTICIPANT" }, 401)
+      return ok({ error: 'NOT_A_PARTICIPANT' }, 401)
     }
 
     const participant = await requireParticipant({ sessionCode: code, token })

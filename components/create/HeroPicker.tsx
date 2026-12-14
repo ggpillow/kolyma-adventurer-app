@@ -1,8 +1,8 @@
-"use client"
+'use client'
 
-import Image from "next/image"
-import { useCallback, useEffect, useRef, useState } from "react"
-import { ALCOHOL_NOTE, HEROES, type Hero } from "@/lib/content/characters"
+import Image from 'next/image'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ALCOHOL_NOTE, HEROES, type Hero } from '@/lib/content/characters'
 
 const CARD_W = 264
 const STEP = 172
@@ -10,51 +10,51 @@ const SWIPE = 56
 const STAGE_H = 340
 const EDGE_SHRINK = 0.22
 
-const CARD_RATIO = "400 / 470"
-const STATS_BOTTOM = "24%"
-const NAME_BOTTOM = "6.5%"
+const CARD_RATIO = '400 / 470'
+const STATS_BOTTOM = '24%'
+const NAME_BOTTOM = '6.5%'
 
 /** Имя файла в public/ по id героя — id берётся из lib/content/characters.ts */
 const PHOTO_BY_ID: Record<string, string> = {
-  convict: "convict.jpg",
-  policeman: "policman.jpg",
-  fisher: "fisher.jpg",
-  businesswoman: "businesswoman.jpg",
-  hiker: "hiker.jpg",
-  townswoman: "townswoman.jpg",
-  photographer: "photographer.jpg",
-  miner: "miner.jpg",
-  nurse: "nurse.jpg",
-  bodybuilder: "bodybuilder.jpg",
+  convict: 'convict.jpg',
+  policeman: 'policman.jpg',
+  fisher: 'fisher.jpg',
+  businesswoman: 'businesswoman.jpg',
+  hiker: 'hiker.jpg',
+  townswoman: 'townswoman.jpg',
+  photographer: 'photographer.jpg',
+  miner: 'miner.jpg',
+  nurse: 'nurse.jpg',
+  bodybuilder: 'bodybuilder.jpg',
 }
 
 const ITEM_GLYPH: Record<string, string> = {
-  "Нож": "🔪",
-  "Газировка": "🥤",
-  "Удочка": "🎣",
-  "Травяной чай": "🍵",
-  "Факел": "🔥",
-  "Спальник": "🛏",
-  "Готовая еда": "🥫",
-  "Повязка": "🩹",
-  "Лекарства": "💊",
+  Нож: '🔪',
+  Газировка: '🥤',
+  Удочка: '🎣',
+  'Травяной чай': '🍵',
+  Факел: '🔥',
+  Спальник: '🛏',
+  'Готовая еда': '🥫',
+  Повязка: '🩹',
+  Лекарства: '💊',
 }
 
-const glyph = (item: string | null) => (item ? ITEM_GLYPH[item] ?? "◆" : "—")
+const glyph = (item: string | null) => (item ? (ITEM_GLYPH[item] ?? '◆') : '—')
 
 /** Определяет, по какой оси идёт жест. 'none' — пока неясно. */
 function resolveAxis(
-  origin: { x: number; y: number; axis: "none" | "x" | "y" },
+  origin: { x: number; y: number; axis: 'none' | 'x' | 'y' },
   event: React.PointerEvent,
-): "none" | "x" | "y" {
-  if (origin.axis !== "none") return origin.axis
+): 'none' | 'x' | 'y' {
+  if (origin.axis !== 'none') return origin.axis
 
   const dx = Math.abs(event.clientX - origin.x)
   const dy = Math.abs(event.clientY - origin.y)
 
-  if (dx > dy && dx > 6) return "x"
-  if (dy > 8) return "y"
-  return "none"
+  if (dx > dy && dx > 6) return 'x'
+  if (dy > 8) return 'y'
+  return 'none'
 }
 
 /** Уменьшает сдвиг у края, чтобы карточка «не вылезала». */
@@ -81,7 +81,7 @@ export function HeroPicker({
   const [flipped, setFlipped] = useState(false)
   const [drag, setDrag] = useState(0)
 
-  const start = useRef<{ x: number; y: number; axis: "none" | "x" | "y" } | null>(null)
+  const start = useRef<{ x: number; y: number; axis: 'none' | 'x' | 'y' } | null>(null)
   const travelled = useRef(0)
 
   const total = HEROES.length
@@ -111,16 +111,16 @@ export function HeroPicker({
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key === "ArrowLeft") go(index - 1)
-      else if (event.key === "ArrowRight") go(index + 1)
-      else if (event.key === "Escape") setFlipped(false)
+      if (event.key === 'ArrowLeft') go(index - 1)
+      else if (event.key === 'ArrowRight') go(index + 1)
+      else if (event.key === 'Escape') setFlipped(false)
     }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [index, go])
 
   function onPointerDown(event: React.PointerEvent) {
-    start.current = { x: event.clientX, y: event.clientY, axis: "none" }
+    start.current = { x: event.clientX, y: event.clientY, axis: 'none' }
     travelled.current = 0
   }
 
@@ -132,7 +132,7 @@ export function HeroPicker({
 
     origin.axis = resolveAxis(origin, event)
 
-    if (origin.axis !== "x") return
+    if (origin.axis !== 'x') return
 
     setDrag(pinchDragOffset(index, total, dx, EDGE_SHRINK))
     travelled.current = Math.abs(dx)
@@ -142,7 +142,7 @@ export function HeroPicker({
     const origin = start.current
     start.current = null
 
-    if (!origin || origin.axis !== "x") {
+    if (!origin || origin.axis !== 'x') {
       setDrag(0)
       return
     }
@@ -158,9 +158,9 @@ export function HeroPicker({
   const holder = takenBy?.[hero.id]
 
   return (
-    <div className="select-none space-y-4">
+    <div className="space-y-4 select-none">
       <div
-        className="relative overflow-hidden touch-pan-y"
+        className="relative touch-pan-y overflow-hidden"
         style={{ height: STAGE_H }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -181,26 +181,26 @@ export function HeroPicker({
               className="absolute top-0"
               style={{
                 width: CARD_W,
-                left: "50%",
+                left: '50%',
                 zIndex: 20 - Math.round(Math.abs(clamped) * 5),
                 transform: [
                   `translateX(calc(-50% + ${offset * STEP + (isActive ? drag : drag * 0.22)}px))`,
                   `translateZ(${-Math.abs(clamped) * 70}px)`,
                   `rotateY(${clamped * -18}deg)`,
-                  isActive && dragging ? `rotate(${drag * 0.02}deg)` : "",
+                  isActive && dragging ? `rotate(${drag * 0.02}deg)` : '',
                   `scale(${1 - dim * 0.16})`,
                 ]
                   .filter(Boolean)
-                  .join(" "),
+                  .join(' '),
                 opacity: 1 - dim * 0.6,
                 filter: isActive
-                  ? "none"
+                  ? 'none'
                   : `brightness(${1 - dim * 0.38}) saturate(${1 - dim * 0.5})`,
                 transition: dragging
-                  ? "none"
-                  : "transform 520ms cubic-bezier(.2,.9,.25,1), opacity 380ms ease, filter 380ms ease",
-                transformOrigin: "center top",
-                willChange: "transform, opacity",
+                  ? 'none'
+                  : 'transform 520ms cubic-bezier(.2,.9,.25,1), opacity 380ms ease, filter 380ms ease',
+                transformOrigin: 'center top',
+                willChange: 'transform, opacity',
               }}
             >
               <div className="w-full [perspective:1600px]">
@@ -219,16 +219,16 @@ export function HeroPicker({
                     setFlipped((value) => !value)
                   }}
                   onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
+                    if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault()
                       setFlipped((value) => !value)
                     }
                   }}
                   className={[
-                    "relative w-full cursor-pointer [transform-style:preserve-3d]",
-                    "transition-transform duration-[600ms] [transition-timing-function:cubic-bezier(.2,.9,.25,1)]",
-                    flipped ? "[transform:rotateY(180deg)]" : "",
-                  ].join(" ")}
+                    'relative w-full cursor-pointer [transform-style:preserve-3d]',
+                    'transition-transform duration-[600ms] [transition-timing-function:cubic-bezier(.2,.9,.25,1)]',
+                    flipped ? '[transform:rotateY(180deg)]' : '',
+                  ].join(' ')}
                 >
                   <CardFront
                     hero={item}
@@ -249,7 +249,7 @@ export function HeroPicker({
           onClick={() => go(index - 1)}
           disabled={index === 0}
           aria-label="Предыдущий герой"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-edge text-[16px] text-bone transition hover:bg-raised disabled:opacity-25"
+          className="border-edge text-bone hover:bg-raised flex h-10 w-10 items-center justify-center rounded-full border text-[16px] transition disabled:opacity-25"
         >
           ‹
         </button>
@@ -262,9 +262,9 @@ export function HeroPicker({
               onClick={() => go(dot)}
               aria-label={`Герой ${dot + 1}`}
               className={[
-                "h-1.5 rounded-full transition-all duration-300",
-                dot === index ? "w-6 bg-ice" : "w-1.5 bg-edge hover:bg-ash",
-              ].join(" ")}
+                'h-1.5 rounded-full transition-all duration-300',
+                dot === index ? 'bg-ice w-6' : 'bg-edge hover:bg-ash w-1.5',
+              ].join(' ')}
             />
           ))}
         </div>
@@ -274,33 +274,33 @@ export function HeroPicker({
           onClick={() => go(index + 1)}
           disabled={index === total - 1}
           aria-label="Следующий герой"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-edge text-[16px] text-bone transition hover:bg-raised disabled:opacity-25"
+          className="border-edge text-bone hover:bg-raised flex h-10 w-10 items-center justify-center rounded-full border text-[16px] transition disabled:opacity-25"
         >
           ›
         </button>
       </div>
 
       {active ? (
-        <p className="text-center text-[12px] text-glow">Выбран: {hero.name}</p>
+        <p className="text-glow text-center text-[12px]">Выбран: {hero.name}</p>
       ) : busy ? (
-        <p className="text-center text-[12px] text-copper">
-          Занят{holder ? ` · ${holder}` : " другим игроком"}
+        <p className="text-copper text-center text-[12px]">
+          Занят{holder ? ` · ${holder}` : ' другим игроком'}
         </p>
       ) : (
         <button
           type="button"
           onClick={() => onSelect(hero.id)}
-          className="h-11 w-full rounded-[var(--radius-btn)] bg-ice text-[14px] font-medium text-deep transition hover:brightness-105"
+          className="bg-ice text-deep h-11 w-full rounded-[var(--radius-btn)] text-[14px] font-medium transition hover:brightness-105"
         >
           Взять этого героя
         </button>
       )}
 
-      <p className="text-center text-[11px] leading-relaxed text-ash">
+      <p className="text-ash text-center text-[11px] leading-relaxed">
         Свайп или стрелки — листать. Нажмите на карточку — перевернуть.
       </p>
 
-      <p className="text-[11px] leading-relaxed text-ash">{ALCOHOL_NOTE}</p>
+      <p className="text-ash text-[11px] leading-relaxed">{ALCOHOL_NOTE}</p>
     </div>
   )
 }
@@ -309,9 +309,9 @@ function CardFront({ hero, busy, active }: { hero: Hero; busy: boolean; active: 
   return (
     <div
       className={[
-        "relative w-full overflow-hidden rounded-[2px] [backface-visibility:hidden]",
-        active ? "hero-glow" : "",
-      ].join(" ")}
+        'relative w-full overflow-hidden rounded-[2px] [backface-visibility:hidden]',
+        active ? 'hero-glow' : '',
+      ].join(' ')}
       style={{ aspectRatio: CARD_RATIO }}
     >
       {/* Снимок во всю карточку */}
@@ -335,7 +335,7 @@ function CardFront({ hero, busy, active }: { hero: Hero; busy: boolean; active: 
         className="pointer-events-none absolute inset-x-0 bottom-0 h-[18%]"
         style={{
           background:
-            "linear-gradient(to top, rgba(243,236,221,0.94) 0%, rgba(243,236,221,0.55) 55%, transparent 100%)",
+            'linear-gradient(to top, rgba(243,236,221,0.94) 0%, rgba(243,236,221,0.55) 55%, transparent 100%)',
         }}
       />
 
@@ -347,7 +347,7 @@ function CardFront({ hero, busy, active }: { hero: Hero; busy: boolean; active: 
       </p>
 
       {busy ? (
-        <span className="hero-stamp pointer-events-none absolute left-1/2 top-[36%] rounded-[3px] border-2 border-[#c0473a]/80 bg-[#0b0f17]/25 px-3 py-1 text-[14px] font-semibold uppercase tracking-[0.14em] text-[#e0705f] [transform:translate(-50%,-50%)]">
+        <span className="hero-stamp pointer-events-none absolute top-[36%] left-1/2 [transform:translate(-50%,-50%)] rounded-[3px] border-2 border-[#c0473a]/80 bg-[#0b0f17]/25 px-3 py-1 text-[14px] font-semibold tracking-[0.14em] text-[#e0705f] uppercase">
           занято
         </span>
       ) : null}
@@ -359,19 +359,19 @@ function HeroPhoto({ hero, active, busy }: { hero: Hero; active: boolean; busy: 
   const file = PHOTO_BY_ID[hero.id]
   const [failed, setFailed] = useState(false)
 
-  const tone = busy ? "grayscale-[0.65] brightness-[0.85]" : ""
+  const tone = busy ? 'grayscale-[0.65] brightness-[0.85]' : ''
 
   if (!file || failed) {
     return (
       <div
         className={[
-          "flex h-full w-full items-center justify-center bg-gradient-to-b from-[#28333f] to-[#131a23]",
-          process.env.NODE_ENV !== "production" ? "outline outline-2 outline-red-500" : "",
+          'flex h-full w-full items-center justify-center bg-gradient-to-b from-[#28333f] to-[#131a23]',
+          process.env.NODE_ENV !== 'production' ? 'outline outline-2 outline-red-500' : '',
           tone,
-        ].join(" ")}
+        ].join(' ')}
         title={!file ? `Нет в PHOTO_BY_ID: ${hero.id}` : `Не загрузилось: /${file}`}
       >
-        <span className="font-[family-name:var(--font-heading)] text-[46px] text-bone/25">
+        <span className="text-bone/25 font-[family-name:var(--font-heading)] text-[46px]">
           {hero.name.slice(0, 1)}
         </span>
       </div>
@@ -386,10 +386,10 @@ function HeroPhoto({ hero, active, busy }: { hero: Hero; active: boolean; busy: 
       sizes="264px"
       draggable={false}
       onError={() => {
-        console.warn("[hero-photo] нет файла:", `/${file}`, "· hero.id:", hero.id)
+        console.warn('[hero-photo] нет файла:', `/${file}`, '· hero.id:', hero.id)
         setFailed(true)
       }}
-      className={["object-cover object-top", active ? "hero-develop" : "", tone].join(" ")}
+      className={['object-cover object-top', active ? 'hero-develop' : '', tone].join(' ')}
     />
   )
 }
@@ -399,28 +399,28 @@ function Stat({
   value,
   label,
 }: {
-  icon: "heart" | "bolt" | "pack"
+  icon: 'heart' | 'bolt' | 'pack'
   value: number
   label: string
 }) {
   return (
     <span className="flex items-center gap-1 text-[#f0ece2]" title={label}>
       <Glyph name={icon} />
-      <span className="text-[13px] tabular-nums leading-none">{value}</span>
+      <span className="text-[13px] leading-none tabular-nums">{value}</span>
     </span>
   )
 }
 
-function Glyph({ name }: { name: "heart" | "bolt" | "pack" }) {
+function Glyph({ name }: { name: 'heart' | 'bolt' | 'pack' }) {
   const common = {
-    fill: "none",
-    stroke: "currentColor",
+    fill: 'none',
+    stroke: 'currentColor',
     strokeWidth: 1.7,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
   }
 
-  if (name === "heart") {
+  if (name === 'heart') {
     return (
       <svg viewBox="0 0 20 20" className="h-4 w-4" {...common}>
         <path d="M10 16.6C6.4 14.2 3.6 11.7 3.6 8.7a3.3 3.3 0 0 1 6.4-1 3.3 3.3 0 0 1 6.4 1c0 3-2.8 5.5-6.4 7.9Z" />
@@ -428,7 +428,7 @@ function Glyph({ name }: { name: "heart" | "bolt" | "pack" }) {
     )
   }
 
-  if (name === "bolt") {
+  if (name === 'bolt') {
     return (
       <svg viewBox="0 0 20 20" className="h-4 w-4" {...common}>
         <path d="M11.4 2.6 4.8 11.4h4.1l-.9 6 6.6-8.8h-4.1l.9-6Z" />
@@ -448,7 +448,7 @@ function Glyph({ name }: { name: "heart" | "bolt" | "pack" }) {
 function CardBack({ hero }: { hero: Hero }) {
   return (
     <div
-      className="absolute inset-0 w-full overflow-hidden rounded-[2px] [backface-visibility:hidden] [transform:rotateY(180deg)]"
+      className="absolute inset-0 w-full [transform:rotateY(180deg)] overflow-hidden rounded-[2px] [backface-visibility:hidden]"
       style={{ aspectRatio: CARD_RATIO }}
     >
       <div className="flex h-full w-full flex-col bg-[#e9e2d3] p-2.5 pb-2">
@@ -468,9 +468,9 @@ function CardBack({ hero }: { hero: Hero }) {
           </p>
         </div>
 
-        <p className="mt-2 flex items-center justify-center gap-1.5 rounded-[2px] bg-[#2a2a26] px-2 py-1 text-[9px] uppercase tracking-[0.06em] text-[#e9e2d3]">
+        <p className="mt-2 flex items-center justify-center gap-1.5 rounded-[2px] bg-[#2a2a26] px-2 py-1 text-[9px] tracking-[0.06em] text-[#e9e2d3] uppercase">
           <span className="text-[10px] leading-none">{glyph(hero.startItem)}</span>
-          Старт. предмет — {hero.startItem ?? "нет"}
+          Старт. предмет — {hero.startItem ?? 'нет'}
         </p>
 
         <p className="mt-1 text-center text-[9px] text-[#2a2a26]/45">нажмите, чтобы вернуть</p>

@@ -1,6 +1,6 @@
-"use client"
+'use client'
 
-import type { Choice } from "./helpers"
+import type { Choice } from './helpers'
 
 function ChoiceRow({
   choice,
@@ -22,28 +22,38 @@ function ChoiceRow({
       disabled={decided}
       onClick={onVote}
       className={[
-        "flex w-full items-center gap-3 border-b border-edge px-4 py-3.5 text-left transition last:border-b-0",
-        chosen ? "bg-ice/20" : mine ? "bg-raised" : "bg-surface",
-        decided ? "cursor-default" : "hover:bg-raised/60",
-      ].join(" ")}
+        'border-edge flex w-full items-center gap-3 border-b px-4 py-3.5 text-left transition last:border-b-0',
+        chosen ? 'bg-ice/20' : mine ? 'bg-raised' : 'bg-surface',
+        decided ? 'cursor-default' : 'hover:bg-raised/60',
+      ].join(' ')}
     >
       <span
         className={[
-          "flex h-[17px] w-[17px] shrink-0 items-center justify-center rounded-full border",
-          active ? "border-ice bg-ice" : "border-edge",
-        ].join(" ")}
+          'flex h-[17px] w-[17px] shrink-0 items-center justify-center rounded-full border',
+          active ? 'border-ice bg-ice' : 'border-edge',
+        ].join(' ')}
       >
         {active ? (
-          <svg viewBox="0 0 12 12" className="h-2.5 w-2.5 text-deep" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg
+            viewBox="0 0 12 12"
+            className="text-deep h-2.5 w-2.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
             <path d="M2 6.2 4.6 8.8 10 3.2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         ) : null}
       </span>
-      <span className={["flex-1 text-[14px]", active ? "text-bone" : "text-smoke"].join(" ")}>
+      <span className={['flex-1 text-[14px]', active ? 'text-bone' : 'text-smoke'].join(' ')}>
         {choice.label}
-        {choice.nextNumber ? <span className="ml-1.5 text-[11px] text-ash">→ {choice.nextNumber}</span> : null}
+        {choice.nextNumber ? (
+          <span className="text-ash ml-1.5 text-[11px]">→ {choice.nextNumber}</span>
+        ) : null}
       </span>
-      {choice.votes > 0 ? <span className="text-[12px] tabular-nums text-ash">{choice.votes}</span> : null}
+      {choice.votes > 0 ? (
+        <span className="text-ash text-[12px] tabular-nums">{choice.votes}</span>
+      ) : null}
     </button>
   )
 }
@@ -63,7 +73,7 @@ export function ChoiceList({
 }) {
   if (choices.length === 0) return null
   return (
-    <div className="mt-6 overflow-hidden rounded-[12px] border border-edge">
+    <div className="border-edge mt-6 overflow-hidden rounded-[12px] border">
       {choices.map((choice) => (
         <ChoiceRow
           key={choice.id}

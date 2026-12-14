@@ -11,13 +11,13 @@ export function SkillWeakness({
 }) {
   return (
     <section className="grid gap-2 sm:grid-cols-2">
-      <div className="rounded-[12px] border border-ice/25 bg-ice/5 px-4 py-3">
+      <div className="border-ice/25 bg-ice/5 rounded-[12px] border px-4 py-3">
         <p className="label-caps text-glow">Умение · {skillName}</p>
-        <p className="mt-1 text-[13px] leading-relaxed text-smoke">{skillText}</p>
+        <p className="text-smoke mt-1 text-[13px] leading-relaxed">{skillText}</p>
       </div>
-      <div className="rounded-[12px] border border-copper/30 bg-copper/5 px-4 py-3">
+      <div className="border-copper/30 bg-copper/5 rounded-[12px] border px-4 py-3">
         <p className="label-caps text-copper">Слабость · {weaknessName}</p>
-        <p className="mt-1 text-[13px] leading-relaxed text-smoke">{weaknessText}</p>
+        <p className="text-smoke mt-1 text-[13px] leading-relaxed">{weaknessText}</p>
       </div>
     </section>
   )

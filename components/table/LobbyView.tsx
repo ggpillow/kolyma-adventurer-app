@@ -1,31 +1,31 @@
-"use client"
+'use client'
 
-import { useState } from "react"
-import type { Snapshot } from "@/lib/client/useTable"
-import type { StoredSeat } from "@/lib/client/storage"
-import { getSeat } from "@/lib/client/storage"
-import { ADVENTURES } from "@/lib/content/adventures"
-import { PolaroidThumb } from "@/components/game/polaroid"
-import { QrCode } from "@/components/game/QrCode"
-import { AddLocalPlayerSheet } from "@/components/game/AddLocalPlayerSheet"
+import { useState } from 'react'
+import type { Snapshot } from '@/lib/client/useTable'
+import type { StoredSeat } from '@/lib/client/storage'
+import { getSeat } from '@/lib/client/storage'
+import { ADVENTURES } from '@/lib/content/adventures'
+import { PolaroidThumb } from '@/components/game/polaroid'
+import { QrCode } from '@/components/game/QrCode'
+import { AddLocalPlayerSheet } from '@/components/game/AddLocalPlayerSheet'
 
-const STORIES = ADVENTURES.filter((item) => item.status !== "wip")
+const STORIES = ADVENTURES.filter((item) => item.status !== 'wip')
 
 function initialSlug(): string {
   const first = STORIES[0]
-  return first ? first.slug : ""
+  return first ? first.slug : ''
 }
 
-function creatorName(participants: Snapshot["participants"]): string {
-  const found = participants.find((p) => p.role === "CREATOR")
+function creatorName(participants: Snapshot['participants']): string {
+  const found = participants.find((p) => p.role === 'CREATOR')
   if (found) return found.name
-  return "Создатель"
+  return 'Создатель'
 }
 
 function validateLobby(slug: string, code: string): string | null {
-  if (!slug) return "Выберите сюжет"
+  if (!slug) return 'Выберите сюжет'
   const seat = getSeat(code)
-  if (!seat?.token) return "Это устройство не привязано к месту — войдите по коду заново"
+  if (!seat?.token) return 'Это устройство не привязано к месту — войдите по коду заново'
   return null
 }
 
@@ -36,8 +36,8 @@ async function submitLobbyAdventure(
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   try {
     const response = await fetch(`/api/session/${code}/adventure`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token, slug }),
     })
     const data = await response.json().catch(() => null)
@@ -46,7 +46,7 @@ async function submitLobbyAdventure(
     }
     return { ok: true }
   } catch {
-    return { ok: false, message: "Сервер не ответил" }
+    return { ok: false, message: 'Сервер не ответил' }
   }
 }
 
@@ -65,28 +65,31 @@ function ParticipantRow({
   isCreator: boolean
   local: boolean
 }) {
-  const heroLine = heroName ? `${heroName} · ${heroRole ?? "выживший"}` : "герой не выбран"
-  const dotClass = connected ? "bg-glow" : "bg-edge"
-  const dotTitle = connected ? "в сети" : "не в сети"
+  const heroLine = heroName ? `${heroName} · ${heroRole ?? 'выживший'}` : 'герой не выбран'
+  const dotClass = connected ? 'bg-glow' : 'bg-edge'
+  const dotTitle = connected ? 'в сети' : 'не в сети'
 
   return (
-    <div className="flex items-center gap-3 border-b border-edge px-4 py-3 last:border-b-0">
+    <div className="border-edge flex items-center gap-3 border-b px-4 py-3 last:border-b-0">
       <PolaroidThumb name={heroName ?? name} size={40} />
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-2 truncate text-[14px] text-bone">
+        <p className="text-bone flex items-center gap-2 truncate text-[14px]">
           {name}
           {isCreator ? (
-            <span className="rounded-full bg-copper/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-copper">
+            <span className="bg-copper/15 text-copper rounded-full px-1.5 py-0.5 text-[9px] font-semibold tracking-[0.08em] uppercase">
               лидер
             </span>
           ) : null}
         </p>
-        <p className="truncate text-[12px] text-ash">{heroLine}</p>
+        <p className="text-ash truncate text-[12px]">{heroLine}</p>
       </div>
       {local ? (
-        <span className="shrink-0 text-[11px] text-glow">это устройство</span>
+        <span className="text-glow shrink-0 text-[11px]">это устройство</span>
       ) : (
-        <span className={["h-1.5 w-1.5 shrink-0 rounded-full", dotClass].join(" ")} title={dotTitle} />
+        <span
+          className={['h-1.5 w-1.5 shrink-0 rounded-full', dotClass].join(' ')}
+          title={dotTitle}
+        />
       )}
     </div>
   )
@@ -133,20 +136,20 @@ function CreatorPanel({ code, onStart }: { code: string; onStart: () => void }) 
               type="button"
               onClick={() => setSlug(story.slug)}
               className={[
-                "w-full rounded-[var(--radius-card)] border px-4 py-3 text-left transition",
+                'w-full rounded-[var(--radius-card)] border px-4 py-3 text-left transition',
                 story.slug === slug
-                  ? "border-ice bg-ice/10"
-                  : "border-edge bg-surface hover:border-ice/40 hover:bg-raised",
-              ].join(" ")}
+                  ? 'border-ice bg-ice/10'
+                  : 'border-edge bg-surface hover:border-ice/40 hover:bg-raised',
+              ].join(' ')}
             >
               <div className="flex items-center justify-between gap-3">
-                <p className="text-[15px] text-bone">{story.title}</p>
-                <span className="shrink-0 rounded-full bg-ice/15 px-2 py-0.5 text-[10px] uppercase tracking-[0.06em] text-glow">
+                <p className="text-bone text-[15px]">{story.title}</p>
+                <span className="bg-ice/15 text-glow shrink-0 rounded-full px-2 py-0.5 text-[10px] tracking-[0.06em] uppercase">
                   {story.difficultyLabel}
                 </span>
               </div>
-              <p className="mt-1 text-[12px] leading-relaxed text-smoke">{story.tagline}</p>
-              <p className="mt-1 text-[11px] text-ash">
+              <p className="text-smoke mt-1 text-[12px] leading-relaxed">{story.tagline}</p>
+              <p className="text-ash mt-1 text-[11px]">
                 {story.minPlayers}–{story.maxPlayers} игроков · привалов {story.campsiteCount}
               </p>
             </button>
@@ -155,7 +158,7 @@ function CreatorPanel({ code, onStart }: { code: string; onStart: () => void }) 
       </ul>
 
       {error ? (
-        <p className="rounded-[10px] border border-copper/40 bg-copper/10 px-3 py-2 text-[12px] leading-relaxed text-copper">
+        <p className="border-copper/40 bg-copper/10 text-copper rounded-[10px] border px-3 py-2 text-[12px] leading-relaxed">
           {error}
         </p>
       ) : null}
@@ -164,12 +167,12 @@ function CreatorPanel({ code, onStart }: { code: string; onStart: () => void }) 
         type="button"
         onClick={begin}
         disabled={busy || !slug}
-        className="h-[52px] w-full rounded-[var(--radius-btn)] bg-ice text-[15px] font-medium text-deep transition hover:brightness-105 disabled:bg-raised disabled:text-ash"
+        className="bg-ice text-deep disabled:bg-raised disabled:text-ash h-[52px] w-full rounded-[var(--radius-btn)] text-[15px] font-medium transition hover:brightness-105"
       >
-        {busy ? "Начинаем…" : "Начать партию"}
+        {busy ? 'Начинаем…' : 'Начать партию'}
       </button>
 
-      <p className="text-[11px] leading-relaxed text-ash">
+      <p className="text-ash text-[11px] leading-relaxed">
         Один за столом — тоже партия: остальные смогут подключиться позже по коду.
       </p>
     </section>
@@ -195,7 +198,7 @@ export function LobbyView({
   const code = snapshot.session.code
   const participants = snapshot.participants
   const me = participants.find((p) => p.id === meId)
-  const isCreator = me?.role === "CREATOR"
+  const isCreator = me?.role === 'CREATOR'
 
   const count = participants.length
   const max = snapshot.adventure.maxPlayers
@@ -204,37 +207,37 @@ export function LobbyView({
 
   async function onStart() {
     await refresh?.()
-    emit("session:start")
+    emit('session:start')
   }
 
   return (
     <div className="space-y-5">
       <div>
         <p className="label-caps">Сбор за столом</p>
-        <h1 className="mt-1 font-[family-name:var(--font-heading)] text-[28px] leading-tight tracking-[-0.03em] text-bone lg:text-[32px]">
+        <h1 className="text-bone mt-1 font-[family-name:var(--font-heading)] text-[28px] leading-tight tracking-[-0.03em] lg:text-[32px]">
           {snapshot.adventure.title}
         </h1>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
-        <section className="flex flex-col items-center rounded-[var(--radius-card)] border border-edge bg-surface p-5 edge-cold">
+        <section className="border-edge bg-surface edge-cold flex flex-col items-center rounded-[var(--radius-card)] border p-5">
           <p className="label-caps">Код партии</p>
-          <p className="mt-2 font-[family-name:var(--font-heading)] text-[40px] leading-none tracking-[0.18em] text-bone">
+          <p className="text-bone mt-2 font-[family-name:var(--font-heading)] text-[40px] leading-none tracking-[0.18em]">
             {code}
           </p>
           <div className="mt-5">
             <QrCode path={`/join?code=${code}`} />
           </div>
-          <p className="mt-4 max-w-[240px] text-center text-[12px] leading-relaxed text-ash">
+          <p className="text-ash mt-4 max-w-[240px] text-center text-[12px] leading-relaxed">
             Наведите камеру телефона. Остальные заходят по коду и выбирают своего героя.
           </p>
         </section>
 
         <div className="space-y-4">
-          <section className="overflow-hidden rounded-[var(--radius-card)] border border-edge bg-surface edge-cold">
-            <div className="flex items-center justify-between border-b border-edge px-4 py-3">
+          <section className="border-edge bg-surface edge-cold overflow-hidden rounded-[var(--radius-card)] border">
+            <div className="border-edge flex items-center justify-between border-b px-4 py-3">
               <p className="label-caps">За столом</p>
-              <p className="text-[11px] tabular-nums text-ash">
+              <p className="text-ash text-[11px] tabular-nums">
                 {count} из {max}
               </p>
             </div>
@@ -248,7 +251,7 @@ export function LobbyView({
                   heroName={hero?.name ?? null}
                   heroRole={hero?.role ?? null}
                   connected={participant.connected}
-                  isCreator={participant.role === "CREATOR"}
+                  isCreator={participant.role === 'CREATOR'}
                   local={localIds.includes(participant.id)}
                 />
               )
@@ -257,12 +260,12 @@ export function LobbyView({
             {Array.from({ length: emptySlots }).map((_, index) => (
               <div
                 key={`empty-${index}`}
-                className="flex items-center gap-3 border-t border-dashed border-edge px-4 py-3"
+                className="border-edge flex items-center gap-3 border-t border-dashed px-4 py-3"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] border border-dashed border-edge text-[14px] text-ash">
+                <span className="border-edge text-ash flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] border border-dashed text-[14px]">
                   +
                 </span>
-                <p className="text-[13px] text-ash">Свободное место</p>
+                <p className="text-ash text-[13px]">Свободное место</p>
               </div>
             ))}
           </section>
@@ -273,7 +276,7 @@ export function LobbyView({
                 type="button"
                 onClick={() => setAdding(true)}
                 disabled={full}
-                className="flex h-11 w-full items-center justify-center rounded-[var(--radius-btn)] border border-edge text-[13px] text-bone transition hover:border-ice/40 hover:bg-raised disabled:opacity-40"
+                className="border-edge text-bone hover:border-ice/40 hover:bg-raised flex h-11 w-full items-center justify-center rounded-[var(--radius-btn)] border text-[13px] transition disabled:opacity-40"
               >
                 Добавить игрока на это устройство
               </button>
@@ -281,11 +284,11 @@ export function LobbyView({
               <CreatorPanel code={code} onStart={onStart} />
             </>
           ) : (
-            <section className="rounded-[var(--radius-card)] border border-edge bg-surface px-4 py-6 text-center">
-              <p className="text-[14px] text-bone">Ждём начала</p>
-              <p className="mx-auto mt-1.5 max-w-xs text-[12px] leading-relaxed text-ash">
-                {creatorName(participants)} выбирает сюжет. Как только он нажмёт «Начать»,
-                у всех откроется подготовка к игре.
+            <section className="border-edge bg-surface rounded-[var(--radius-card)] border px-4 py-6 text-center">
+              <p className="text-bone text-[14px]">Ждём начала</p>
+              <p className="text-ash mx-auto mt-1.5 max-w-xs text-[12px] leading-relaxed">
+                {creatorName(participants)} выбирает сюжет. Как только он нажмёт «Начать», у всех
+                откроется подготовка к игре.
               </p>
             </section>
           )}

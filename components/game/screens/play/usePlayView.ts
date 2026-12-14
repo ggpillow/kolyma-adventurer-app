@@ -1,6 +1,6 @@
-import { adventureFor } from "@/lib/content/adventures"
-import { isEnding } from "@/lib/content/paragraphs"
-import type { Snapshot } from "@/lib/client/useTable"
+import { adventureFor } from '@/lib/content/adventures'
+import { isEnding } from '@/lib/content/paragraphs'
+import type { Snapshot } from '@/lib/client/useTable'
 import {
   canContinueToEnding,
   computeBook,
@@ -16,7 +16,7 @@ import {
   paragraphLines,
   paragraphTitle,
   type PlayView,
-} from "./helpers"
+} from './helpers'
 
 export function usePlayView(
   snapshot: Snapshot,

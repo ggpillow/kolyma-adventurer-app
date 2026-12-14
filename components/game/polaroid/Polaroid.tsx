@@ -1,8 +1,8 @@
-"use client"
+'use client'
 
-import type { ReactNode } from "react"
-import { Photo } from "./Photo"
-import { captionClass, figureClass, nameClass, roleLabel } from "./classNames"
+import type { ReactNode } from 'react'
+import { Photo } from './Photo'
+import { captionClass, figureClass, nameClass, roleLabel } from './classNames'
 
 export function Polaroid({
   name,
@@ -35,7 +35,7 @@ export function Polaroid({
       </div>
       <figcaption className={captionClass(compact)}>
         <p className={nameClass(compact)}>{name}</p>
-        <p className="mt-0.5 truncate text-[9px] font-semibold uppercase tracking-[0.12em] text-[#6a6f72]">
+        <p className="mt-0.5 truncate text-[9px] font-semibold tracking-[0.12em] text-[#6a6f72] uppercase">
           {roleLabel(role)}
         </p>
         {footer}
@@ -47,7 +47,7 @@ export function Polaroid({
 
 function Stamp({ text }: { text: string }) {
   return (
-    <span className="absolute right-3 top-4 rotate-[-12deg] rounded-[3px] border-2 border-copper bg-[#ece7dd]/85 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-copper">
+    <span className="border-copper text-copper absolute top-4 right-3 rotate-[-12deg] rounded-[3px] border-2 bg-[#ece7dd]/85 px-1.5 py-0.5 text-[10px] font-bold tracking-[0.12em] uppercase">
       {text}
     </span>
   )

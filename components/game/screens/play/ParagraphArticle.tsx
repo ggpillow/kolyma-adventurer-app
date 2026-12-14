@@ -1,12 +1,12 @@
-"use client"
+'use client'
 
-import type { StoryParagraph } from "@/lib/content/paragraphs"
-import { ParagraphText } from "./ParagraphText"
-import { ChoiceList } from "./ChoiceList"
-import { LeaderDecision } from "./LeaderDecision"
-import { BookChoices } from "./BookChoices"
-import { ArticleFooter } from "./ArticleFooter"
-import type { Choice, Paragraph } from "./helpers"
+import type { StoryParagraph } from '@/lib/content/paragraphs'
+import { ParagraphText } from './ParagraphText'
+import { ChoiceList } from './ChoiceList'
+import { LeaderDecision } from './LeaderDecision'
+import { BookChoices } from './BookChoices'
+import { ArticleFooter } from './ArticleFooter'
+import type { Choice, Paragraph } from './helpers'
 
 export function ParagraphArticle({
   number,
@@ -52,7 +52,7 @@ export function ParagraphArticle({
   onEnding: () => void
 }) {
   return (
-    <article className="rounded-[var(--radius-card)] border border-edge bg-surface p-5 edge-cold lg:p-7">
+    <article className="border-edge bg-surface edge-cold rounded-[var(--radius-card)] border p-5 lg:p-7">
       <ParagraphText
         number={number}
         ending={ending}
@@ -73,7 +73,13 @@ export function ParagraphArticle({
         onRedecide={onRedecide}
       />
       <BookBlock book={book} isLeader={isLeader} onOpen={onOpen} />
-      <ArticleFooter canEnd={canEnd} bookEnded={bookEnded} ending={ending} onFold={onFold} onEnding={onEnding} />
+      <ArticleFooter
+        canEnd={canEnd}
+        bookEnded={bookEnded}
+        ending={ending}
+        onFold={onFold}
+        onEnding={onEnding}
+      />
     </article>
   )
 }
@@ -105,7 +111,13 @@ function DbVoteBlock({
   const choices: Choice[] = dbParagraph.choices
   return (
     <>
-      <ChoiceList choices={choices} myVote={myVote} picked={picked} decided={decided} onVote={onVote} />
+      <ChoiceList
+        choices={choices}
+        myVote={myVote}
+        picked={picked}
+        decided={decided}
+        onVote={onVote}
+      />
       <LeaderOrNote
         choices={choices}
         decided={decided}
@@ -147,8 +159,10 @@ function LeaderOrNote({
       />
     )
   }
-  const text = decided ? `Решил: ${leaderName ?? "лидер"}.` : `Решает ${leaderName ?? "лидер"} после голосования.`
-  return <p className="mt-4 text-[12px] text-ash">{text}</p>
+  const text = decided
+    ? `Решил: ${leaderName ?? 'лидер'}.`
+    : `Решает ${leaderName ?? 'лидер'} после голосования.`
+  return <p className="text-ash mt-4 text-[12px]">{text}</p>
 }
 
 function BookBlock({

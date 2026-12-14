@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server"
-import { ALCOHOL_NOTE, HEROES } from "@/lib/content/characters"
+import { NextResponse } from 'next/server'
+import { ALCOHOL_NOTE, HEROES } from '@/lib/content/characters'
 
-export const dynamic = "force-dynamic"
+export const dynamic = 'force-dynamic'
 
 export async function GET() {
   const characters = HEROES.map((hero) => ({

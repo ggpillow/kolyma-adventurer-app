@@ -1,18 +1,18 @@
-import { NextResponse } from "next/server"
-import { prisma } from "@/lib/prisma"
+import { NextResponse } from 'next/server'
+import { prisma } from '@/lib/prisma'
 
-export const dynamic = "force-dynamic"
+export const dynamic = 'force-dynamic'
 
 /**
  * Статус «игра идёт». Если строка подчёркнута — наведи курсор:
  * TypeScript перечислит допустимые значения SessionStatus. Правится только здесь.
  */
-const STARTED = "PLAYING"
+const STARTED = 'PLAYING'
 
 export async function POST(request: Request, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params
   const body = await request.json().catch(() => null)
-  const seat = typeof body?.seat === "number" ? body.seat : null
+  const seat = typeof body?.seat === 'number' ? body.seat : null
 
   const session = await prisma.session.findUnique({
     where: { code: code.toUpperCase() },
@@ -25,14 +25,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
     },
   })
 
-  if (!session) return NextResponse.json({ message: "Партия не найдена" }, { status: 404 })
+  if (!session) return NextResponse.json({ message: 'Партия не найдена' }, { status: 404 })
 
   if (seat !== session.leaderSeat) {
-    return NextResponse.json({ message: "Начать игру может только лидер" }, { status: 403 })
+    return NextResponse.json({ message: 'Начать игру может только лидер' }, { status: 403 })
   }
 
-  if (session.status !== "LOBBY") {
-    return NextResponse.json({ message: "Игра уже началась" }, { status: 409 })
+  if (session.status !== 'LOBBY') {
+    return NextResponse.json({ message: 'Игра уже началась' }, { status: 409 })
   }
 
   if (session.participants.length < session.adventure.minPlayers) {

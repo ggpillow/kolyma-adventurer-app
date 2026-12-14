@@ -1,6 +1,6 @@
-"use client"
+'use client'
 
-import { useEffect, type ReactNode } from "react"
+import { useEffect, type ReactNode } from 'react'
 
 export function Sheet({
   title,
@@ -15,13 +15,13 @@ export function Sheet({
 }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose()
+      if (event.key === 'Escape') onClose()
     }
-    document.addEventListener("keydown", onKey)
+    document.addEventListener('keydown', onKey)
     const previous = document.body.style.overflow
-    document.body.style.overflow = "hidden"
+    document.body.style.overflow = 'hidden'
     return () => {
-      document.removeEventListener("keydown", onKey)
+      document.removeEventListener('keydown', onKey)
       document.body.style.overflow = previous
     }
   }, [onClose])
@@ -32,24 +32,24 @@ export function Sheet({
         type="button"
         aria-label="Закрыть"
         onClick={onClose}
-        className="absolute inset-0 bg-deep/75 backdrop-blur-sm"
+        className="bg-deep/75 absolute inset-0 backdrop-blur-sm"
       />
 
-      <div className="sheet-in relative w-full max-w-md rounded-t-[20px] border border-edge bg-surface p-5 sm:rounded-[20px]">
+      <div className="sheet-in border-edge bg-surface relative w-full max-w-md rounded-t-[20px] border p-5 sm:rounded-[20px]">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="font-[family-name:var(--font-heading)] text-[19px] tracking-[-0.02em] text-bone">
+            <h2 className="text-bone font-[family-name:var(--font-heading)] text-[19px] tracking-[-0.02em]">
               {title}
             </h2>
             {description ? (
-              <p className="mt-1.5 text-[13px] leading-relaxed text-smoke">{description}</p>
+              <p className="text-smoke mt-1.5 text-[13px] leading-relaxed">{description}</p>
             ) : null}
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-edge text-[13px] text-smoke transition hover:text-bone"
+            className="border-edge text-smoke hover:text-bone flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border text-[13px] transition"
           >
             ✕
           </button>

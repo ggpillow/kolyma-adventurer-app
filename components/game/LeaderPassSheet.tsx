@@ -1,9 +1,9 @@
-"use client"
+'use client'
 
-import type { Snapshot } from "@/lib/client/useTable"
-import { clockwiseFrom } from "@/lib/client/leader"
-import { Sheet } from "@/components/ui/Sheet"
-import { PolaroidThumb} from "@/components/game/polaroid"
+import type { Snapshot } from '@/lib/client/useTable'
+import { clockwiseFrom } from '@/lib/client/leader'
+import { Sheet } from '@/components/ui/Sheet'
+import { PolaroidThumb } from '@/components/game/polaroid'
 
 export function LeaderPassSheet({
   snapshot,
@@ -36,18 +36,20 @@ export function LeaderPassSheet({
                 onClose()
               }}
               className={[
-                "flex w-full items-center gap-3 rounded-[12px] border px-3 py-2.5 text-left transition",
+                'flex w-full items-center gap-3 rounded-[12px] border px-3 py-2.5 text-left transition',
                 index === 0
-                  ? "border-ice/50 bg-ice/10 hover:bg-ice/15"
-                  : "border-edge bg-surface hover:border-ice/40 hover:bg-raised",
-              ].join(" ")}
+                  ? 'border-ice/50 bg-ice/10 hover:bg-ice/15'
+                  : 'border-edge bg-surface hover:border-ice/40 hover:bg-raised',
+              ].join(' ')}
             >
               <PolaroidThumb name={hero?.name ?? participant.name} size={36} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[14px] text-bone">{participant.name}</p>
-                <p className="truncate text-[11px] text-ash">{hero ? hero.name : "без героя"}</p>
+                <p className="text-bone truncate text-[14px]">{participant.name}</p>
+                <p className="text-ash truncate text-[11px]">{hero ? hero.name : 'без героя'}</p>
               </div>
-              {index === 0 ? <span className="shrink-0 text-[11px] text-glow">следующий по часовой</span> : null}
+              {index === 0 ? (
+                <span className="text-glow shrink-0 text-[11px]">следующий по часовой</span>
+              ) : null}
             </button>
           )
         })}

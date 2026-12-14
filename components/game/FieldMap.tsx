@@ -1,14 +1,14 @@
-import { AROUND, hexKey, type FieldLayout, type TokenKind } from "@/lib/content/fieldMap"
+import { AROUND, hexKey, type FieldLayout, type TokenKind } from '@/lib/content/fieldMap'
 
 const SIZE = 20
 const SQRT3 = Math.sqrt(3)
 
 // Уровни: зелёный → жёлтый → оранжевый → красный
 const LEVEL_FILLS = [
-  ["#5f7d3c", "#587538", "#66843f"],
-  ["#8a8a3c", "#827f37", "#93913f"],
-  ["#a87334", "#9e6b30", "#b07b38"],
-  ["#8f4436", "#863f31", "#9a4a3a"],
+  ['#5f7d3c', '#587538', '#66843f'],
+  ['#8a8a3c', '#827f37', '#93913f'],
+  ['#a87334', '#9e6b30', '#b07b38'],
+  ['#8f4436', '#863f31', '#9a4a3a'],
 ]
 
 const toPixel = (q: number, r: number) => ({ x: SIZE * SQRT3 * (q + r / 2), y: SIZE * 1.5 * r })
@@ -22,26 +22,29 @@ function hexPoints(x: number, y: number) {
   return Array.from({ length: 6 }, (_, index) => {
     const point = corner(x, y, index)
     return `${point.x.toFixed(2)},${point.y.toFixed(2)}`
-  }).join(" ")
+  }).join(' ')
 }
 
 function Glyph({ kind }: { kind: TokenKind }) {
   switch (kind) {
-    case "camp":
+    case 'camp':
       return (
         <>
           <path d="M0 -7 C4 -3 5 0 5 2.5 A5 5 0 0 1 -5 2.5 C-5 -0.5 -2 -2 0 -7Z" fill="#e8873a" />
-          <path d="M0 -1 C2 1 2.5 2.5 2.5 3.5 A2.5 2.5 0 0 1 -2.5 3.5 C-2.5 2 -1 1 0 -1Z" fill="#f6d36b" />
+          <path
+            d="M0 -1 C2 1 2.5 2.5 2.5 3.5 A2.5 2.5 0 0 1 -2.5 3.5 C-2.5 2 -1 1 0 -1Z"
+            fill="#f6d36b"
+          />
         </>
       )
-    case "start":
+    case 'start':
       return (
         <>
           <path d="M-7 5 L0 -6 L7 5 Z" fill="#c9b48a" stroke="#6b5a3a" strokeWidth="1" />
           <path d="M-2 5 L0 0 L2 5" fill="none" stroke="#6b5a3a" strokeWidth="1" />
         </>
       )
-    case "pursuer":
+    case 'pursuer':
       return (
         <g stroke="#e9d7b0" strokeWidth="1.6" strokeLinecap="round" fill="none">
           <circle cx="2" cy="-6" r="1.8" fill="#e9d7b0" stroke="none" />
@@ -50,7 +53,14 @@ function Glyph({ kind }: { kind: TokenKind }) {
       )
     default:
       return (
-        <text y="0.5" textAnchor="middle" dominantBaseline="central" fontSize="12" fontWeight="700" fill="#f0d77a">
+        <text
+          y="0.5"
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize="12"
+          fontWeight="700"
+          fill="#f0d77a"
+        >
           ?
         </text>
       )
@@ -70,7 +80,12 @@ export function FieldMap({ layout }: { layout: FieldLayout }) {
   const height = Math.max(...ys) - minY + pad
 
   return (
-    <svg viewBox={`${minX} ${minY} ${width} ${height}`} className="h-auto w-full" role="img" aria-label="Схема поля">
+    <svg
+      viewBox={`${minX} ${minY} ${width} ${height}`}
+      className="h-auto w-full"
+      role="img"
+      aria-label="Схема поля"
+    >
       {placed.map((cell) => {
         const palette = LEVEL_FILLS[cell.level]
         return (

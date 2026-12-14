@@ -1,17 +1,17 @@
-"use client"
+'use client'
 
-import { useMemo } from "react"
-import type { Snapshot } from "@/lib/client/useTable"
-import { Polaroid } from "@/components/game/polaroid"
-import { heroByRef } from "@/lib/content/characters"
-import { memoryDeck } from "@/lib/content/memories"
-import { SkillWeakness } from "@/components/game/SkillWeaknes"
-import { MemoryList } from "@/components/game/MemoryList"
+import { useMemo } from 'react'
+import type { Snapshot } from '@/lib/client/useTable'
+import { Polaroid } from '@/components/game/polaroid'
+import { heroByRef } from '@/lib/content/characters'
+import { memoryDeck } from '@/lib/content/memories'
+import { SkillWeakness } from '@/components/game/SkillWeaknes'
+import { MemoryList } from '@/components/game/MemoryList'
 
 // ─── Типы ────────────────────────────────────────────────────────────
 
-type Participant = Snapshot["participants"][number]
-type Character = Participant["characters"][number]
+type Participant = Snapshot['participants'][number]
+type Character = Participant['characters'][number]
 type Hero = NonNullable<ReturnType<typeof heroByRef>>
 type StatValue = string | number
 
@@ -62,10 +62,10 @@ function buildDeck(state: Character | undefined, code: string): string[] {
 
 function buildStats(hero: Hero | null, maxHealth: number, maxEnergy: number) {
   return [
-    { label: "Здоровье", value: statValue(hero?.health, maxHealth) },
-    { label: "Энергия", value: statValue(hero?.energy, maxEnergy) },
-    { label: "Сила", value: statValue(hero?.strength, "—") },
-    { label: "Травмы", value: "до 3" },
+    { label: 'Здоровье', value: statValue(hero?.health, maxHealth) },
+    { label: 'Энергия', value: statValue(hero?.energy, maxEnergy) },
+    { label: 'Сила', value: statValue(hero?.strength, '—') },
+    { label: 'Травмы', value: 'до 3' },
   ]
 }
 
@@ -75,11 +75,7 @@ function buildMemories(deck: string[], round: number): string[] {
   return deck.slice(0, limit)
 }
 
-function buildCharacterView(
-  snapshot: Snapshot,
-  meId: string,
-  code: string,
-): CharacterView | null {
+function buildCharacterView(snapshot: Snapshot, meId: string, code: string): CharacterView | null {
   const state = findCharacter(snapshot, meId)
   if (!state) return null
 
@@ -105,15 +101,15 @@ function buildCharacterView(
 function StatTile({ label, value }: { label: string; value: StatValue }) {
   return (
     <div className="bg-surface px-2 py-2.5 text-center">
-      <dd className="text-[18px] tabular-nums text-bone">{value}</dd>
-      <dt className="mt-0.5 text-[10px] uppercase tracking-[0.06em] text-ash">{label}</dt>
+      <dd className="text-bone text-[18px] tabular-nums">{value}</dd>
+      <dt className="text-ash mt-0.5 text-[10px] tracking-[0.06em] uppercase">{label}</dt>
     </div>
   )
 }
 
 function StatsGrid({ stats }: { stats: { label: string; value: StatValue }[] }) {
   return (
-    <dl className="mt-4 grid grid-cols-4 gap-px overflow-hidden rounded-[12px] border border-edge bg-edge">
+    <dl className="border-edge bg-edge mt-4 grid grid-cols-4 gap-px overflow-hidden rounded-[12px] border">
       {stats.map((stat) => (
         <StatTile key={stat.label} label={stat.label} value={stat.value} />
       ))}
@@ -122,8 +118,8 @@ function StatsGrid({ stats }: { stats: { label: string; value: StatValue }[] }) 
 }
 
 function StartItemText({ startItem }: { startItem: string | null }) {
-  if (!startItem) return <p className="text-[13px] text-ash">без стартового предмета</p>
-  return <p className="text-[13px] text-ash">{`стартовый предмет: ${startItem}`}</p>
+  if (!startItem) return <p className="text-ash text-[13px]">без стартового предмета</p>
+  return <p className="text-ash text-[13px]">{`стартовый предмет: ${startItem}`}</p>
 }
 
 function HeroPanel({
@@ -140,17 +136,17 @@ function HeroPanel({
   return (
     <section className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
       <div className="w-[200px] shrink-0 pt-2 sm:w-[220px]">
-        <Polaroid name={name} role={role ?? "выживший"} tilt={-2} />
+        <Polaroid name={name} role={role ?? 'выживший'} tilt={-2} />
       </div>
 
       <div className="w-full min-w-0 flex-1">
         <p className="label-caps">Ваш герой</p>
-        <h1 className="mt-1 font-[family-name:var(--font-heading)] text-[28px] leading-tight tracking-[-0.03em] text-bone">
+        <h1 className="text-bone mt-1 font-[family-name:var(--font-heading)] text-[28px] leading-tight tracking-[-0.03em]">
           {name}
         </h1>
         <StartItemText startItem={startItem} />
         <StatsGrid stats={stats} />
-        <p className="mt-2 text-[11px] text-ash">
+        <p className="text-ash mt-2 text-[11px]">
           Максимумы. Текущие значения отмечайте жетонами на планшете.
         </p>
       </div>
@@ -161,9 +157,11 @@ function HeroPanel({
 function BioSection({ bio }: { bio: string | null }) {
   if (!bio) return null
   return (
-    <section className="rounded-[var(--radius-card)] border border-edge bg-surface p-5 edge-cold">
+    <section className="border-edge bg-surface edge-cold rounded-[var(--radius-card)] border p-5">
       <p className="label-caps">Предыстория</p>
-      <p className="mt-3 font-[family-name:var(--font-story)] text-[16px] leading-[1.7] text-bone">{bio}</p>
+      <p className="text-bone mt-3 font-[family-name:var(--font-story)] text-[16px] leading-[1.7]">
+        {bio}
+      </p>
     </section>
   )
 }
@@ -181,8 +179,8 @@ function HeroSkills({ hero }: { hero: Hero }) {
 
 function EmptyHero() {
   return (
-    <div className="rounded-[var(--radius-card)] border border-dashed border-edge bg-surface/50 p-8 text-center">
-      <p className="text-[14px] text-smoke">Герой не выбран</p>
+    <div className="border-edge bg-surface/50 rounded-[var(--radius-card)] border border-dashed p-8 text-center">
+      <p className="text-smoke text-[14px]">Герой не выбран</p>
     </div>
   )
 }
@@ -192,12 +190,7 @@ function EmptyHero() {
 function CharacterBody({ view }: { view: CharacterView }) {
   return (
     <div className="space-y-5">
-      <HeroPanel
-        name={view.name}
-        role={view.role}
-        startItem={view.startItem}
-        stats={view.stats}
-      />
+      <HeroPanel name={view.name} role={view.role} startItem={view.startItem} stats={view.stats} />
       <BioSection bio={view.bio} />
       {view.hero ? <HeroSkills hero={view.hero} /> : null}
       <MemoryList memories={view.memories} total={view.deckSize} round={view.round} />
@@ -214,10 +207,7 @@ export function CharacterScreen({
   meId: string
   code: string
 }) {
-  const view = useMemo(
-    () => buildCharacterView(snapshot, meId, code),
-    [snapshot, meId, code],
-  )
+  const view = useMemo(() => buildCharacterView(snapshot, meId, code), [snapshot, meId, code])
 
   if (!view) return <EmptyHero />
   return <CharacterBody view={view} />

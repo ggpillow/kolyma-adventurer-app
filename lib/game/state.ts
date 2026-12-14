@@ -1,12 +1,6 @@
-import { prisma } from "../prisma"
-import { GameError } from "./errors"
-import {
-  carryingCapacity,
-  enemyDeckFor,
-  isExhausted,
-  tileColorFor,
-  type TileColor,
-} from "./rules"
+import { prisma } from '../prisma'
+import { GameError } from './errors'
+import { carryingCapacity, enemyDeckFor, isExhausted, tileColorFor, type TileColor } from './rules'
 
 export type SessionSnapshot = Awaited<ReturnType<typeof getSessionSnapshot>>
 
@@ -15,18 +9,18 @@ export type SessionSnapshot = Awaited<ReturnType<typeof getSessionSnapshot>>
 const sessionInclude = {
   adventure: true,
   participants: {
-    orderBy: { seat: "asc" },
+    orderBy: { seat: 'asc' },
     include: {
       characters: { include: { character: true } },
       cards: {
         where: { consumed: false },
         include: { resource: true, item: true, treasure: true },
-        orderBy: { createdAt: "asc" },
+        orderBy: { createdAt: 'asc' },
       },
     },
   },
-  decisions: { orderBy: { createdAt: "desc" }, take: 1 },
-  encounters: { where: { status: "ACTIVE" }, include: { enemy: true, ancient: true } },
+  decisions: { orderBy: { createdAt: 'desc' }, take: 1 },
+  encounters: { where: { status: 'ACTIVE' }, include: { enemy: true, ancient: true } },
   pursuers: { where: { active: true } },
 } as const
 
@@ -40,12 +34,12 @@ async function loadSession(code: string) {
 // ─── Типы-срезы для чистой сборки ───────────────────────────────────
 
 type NonNullSession = NonNullable<Awaited<ReturnType<typeof loadSession>>>
-type ParticipantRow = NonNullSession["participants"][number]
-type CharacterRow = ParticipantRow["characters"][number]
-type CardRow = ParticipantRow["cards"][number]
-type EncounterRow = NonNullSession["encounters"][number]
-type DecisionRow = NonNullSession["decisions"][number]
-type PursuerRow = NonNullSession["pursuers"][number]
+type ParticipantRow = NonNullSession['participants'][number]
+type CharacterRow = ParticipantRow['characters'][number]
+type CardRow = ParticipantRow['cards'][number]
+type EncounterRow = NonNullSession['encounters'][number]
+type DecisionRow = NonNullSession['decisions'][number]
+type PursuerRow = NonNullSession['pursuers'][number]
 type VoteRow = { participantId: string; choiceId: string }
 
 // ─── Загрузка текущего параграфа и голосов ──────────────────────────
@@ -59,7 +53,7 @@ async function loadParagraph(adventureId: string, number: number | null) {
         number,
       },
     },
-    include: { choices: { orderBy: { order: "asc" } } },
+    include: { choices: { orderBy: { order: 'asc' } } },
   })
 }
 
@@ -77,7 +71,7 @@ async function loadVotes(sessionId: string, number: number | null): Promise<Vote
 /** Имя карты: первое непустое из resource/item/treasure, иначе «Карта». */
 function cardName(card: CardRow): string {
   const named = card.resource?.name ?? card.item?.name ?? card.treasure?.name
-  if (!named) return "Карта"
+  if (!named) return 'Карта'
   return named
 }
 
@@ -163,7 +157,7 @@ function groupVotes(votes: VoteRow[]): Record<string, string[]> {
 // ─── Параграф ───────────────────────────────────────────────────────
 
 function toChoiceView(
-  choice: NonNullable<ParagraphRow>["choices"][number],
+  choice: NonNullable<ParagraphRow>['choices'][number],
   votesByChoice: Record<string, string[]>,
 ) {
   const voters = votesByChoice[choice.id] ?? []
@@ -203,7 +197,7 @@ function toLastDecision(decision: DecisionRow | undefined) {
 
 function opponentName(encounter: EncounterRow): string {
   const named = encounter.enemy?.name ?? encounter.ancient?.name
-  if (!named) return "Противник"
+  if (!named) return 'Противник'
   return named
 }
 
@@ -227,11 +221,7 @@ function toPursuerView(pursuer: PursuerRow) {
 
 // ─── Сборка снапшота ────────────────────────────────────────────────
 
-function assembleSnapshot(
-  session: NonNullSession,
-  paragraph: ParagraphRow,
-  votes: VoteRow[],
-) {
+function assembleSnapshot(session: NonNullSession, paragraph: ParagraphRow, votes: VoteRow[]) {
   const color: TileColor = tileColorFor(session.campsitesCollected)
   const votesByChoice = groupVotes(votes)
 
@@ -258,10 +248,7 @@ function assembleSnapshot(
     hints: {
       tileColor: color,
       enemyDeck: enemyDeckFor(color),
-      campsitesLeft: Math.max(
-        0,
-        session.adventure.campsiteCount - session.campsitesCollected,
-      ),
+      campsitesLeft: Math.max(0, session.adventure.campsiteCount - session.campsitesCollected),
     },
     participants: session.participants.map((p) => toParticipantView(p, session.leaderSeat)),
     paragraph: paragraph ? toParagraphView(paragraph, votesByChoice) : null,
@@ -277,7 +264,7 @@ export async function getSessionSnapshot(code: string) {
   const session = await loadSession(code)
 
   if (!session) {
-    throw new GameError("SESSION_NOT_FOUND", "Партия не найдена", 404)
+    throw new GameError('SESSION_NOT_FOUND', 'Партия не найдена', 404)
   }
 
   const paragraphNo = session.currentParagraphNo

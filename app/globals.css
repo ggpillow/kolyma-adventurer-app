@@ -1,28 +1,28 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
-  --color-deep:    #0b1016;
+  --color-deep: #0b1016;
   --color-surface: #131a22;
-  --color-raised:  #1a232c;
-  --color-edge:    #243040;
+  --color-raised: #1a232c;
+  --color-edge: #243040;
 
-  --color-bone:    #e9eef1;
-  --color-smoke:   #93a0ac;
-  --color-ash:     #74828f;
+  --color-bone: #e9eef1;
+  --color-smoke: #93a0ac;
+  --color-ash: #74828f;
 
-  --color-ice:     #96b8b4;
-  --color-glow:    #b7d1cd;
-  --color-copper:  #c4855a;
-  --color-health:  #c05b4c;
-  --color-energy:  #d08a3e;
+  --color-ice: #96b8b4;
+  --color-glow: #b7d1cd;
+  --color-copper: #c4855a;
+  --color-health: #c05b4c;
+  --color-energy: #d08a3e;
 
-  --font-ui:      var(--font-inter);
+  --font-ui: var(--font-inter);
   --font-heading: var(--font-tight);
-  --font-story:   var(--font-serif);
+  --font-story: var(--font-serif);
 
   --radius-shell: 20px;
-  --radius-card:  16px;
-  --radius-btn:   12px;
+  --radius-card: 16px;
+  --radius-btn: 12px;
 }
 
 @layer base {
@@ -32,11 +32,7 @@
 
   body {
     background-color: var(--color-deep);
-    background-image: radial-gradient(
-      120% 60% at 50% 0%,
-      rgb(150 184 180 / 0.07),
-      transparent 60%
-    );
+    background-image: radial-gradient(120% 60% at 50% 0%, rgb(150 184 180 / 0.07), transparent 60%);
     background-attachment: fixed;
     color: var(--color-bone);
     font-family: var(--font-ui);
@@ -74,7 +70,7 @@
 
 /* Позицию задаёт сам элемент: absolute или relative */
 .grain::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -146,10 +142,14 @@
 @keyframes hero-glow {
   0%,
   100% {
-    box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.8), 0 0 0 0 rgba(140, 200, 220, 0);
+    box-shadow:
+      0 18px 40px -18px rgba(0, 0, 0, 0.8),
+      0 0 0 0 rgba(140, 200, 220, 0);
   }
   50% {
-    box-shadow: 0 22px 46px -16px rgba(0, 0, 0, 0.85), 0 0 22px -4px rgba(140, 200, 220, 0.35);
+    box-shadow:
+      0 22px 46px -16px rgba(0, 0, 0, 0.85),
+      0 0 22px -4px rgba(140, 200, 220, 0.35);
   }
 }
 
@@ -170,14 +170,13 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    linear-gradient(
-      to top,
-      rgba(243, 236, 221, 0.92) 0%,
-      rgba(243, 236, 221, 0.8) 4%,
-      rgba(243, 236, 221, 0.35) 8%,
-      transparent 12%
-    );
+  background: linear-gradient(
+    to top,
+    rgba(243, 236, 221, 0.92) 0%,
+    rgba(243, 236, 221, 0.8) 4%,
+    rgba(243, 236, 221, 0.35) 8%,
+    transparent 12%
+  );
   box-shadow: inset 0 0 0 1px rgba(243, 236, 221, 0.25);
 }
 

@@ -1,6 +1,6 @@
-"use client"
+'use client'
 
-import { useEffect, useRef } from "react"
+import { useEffect, useRef } from 'react'
 
 type Flake = { x: number; y: number; r: number; vy: number; vx: number; alpha: number }
 
@@ -11,10 +11,10 @@ export function Snowfall({ density = 1 }: { density?: number }) {
     const canvas = canvasRef.current
     if (!canvas) return
 
-    const context = canvas.getContext("2d")
+    const context = canvas.getContext('2d')
     if (!context) return
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
 
@@ -53,7 +53,7 @@ export function Snowfall({ density = 1 }: { density?: number }) {
       last = now
 
       context!.clearRect(0, 0, width, height)
-      context!.fillStyle = "#dbe6f0"
+      context!.fillStyle = '#dbe6f0'
 
       for (const flake of flakes) {
         flake.y += flake.vy * dt
@@ -75,11 +75,11 @@ export function Snowfall({ density = 1 }: { density?: number }) {
 
     resize()
     frame = window.requestAnimationFrame(tick)
-    window.addEventListener("resize", resize)
+    window.addEventListener('resize', resize)
 
     return () => {
       window.cancelAnimationFrame(frame)
-      window.removeEventListener("resize", resize)
+      window.removeEventListener('resize', resize)
     }
   }, [density])
 

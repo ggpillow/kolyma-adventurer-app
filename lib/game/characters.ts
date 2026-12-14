@@ -1,5 +1,5 @@
-import { prisma } from "../prisma"
-import { GameError } from "./errors"
+import { prisma } from '../prisma'
+import { GameError } from './errors'
 
 export async function takeCharacter(input: {
   sessionCode: string
@@ -12,7 +12,7 @@ export async function takeCharacter(input: {
   })
 
   if (!participant || participant.session.code !== input.sessionCode.toUpperCase()) {
-    throw new GameError("NOT_A_PARTICIPANT", "Участник не найден", 404)
+    throw new GameError('NOT_A_PARTICIPANT', 'Участник не найден', 404)
   }
 
   const character = await prisma.character.findUnique({
@@ -20,7 +20,7 @@ export async function takeCharacter(input: {
   })
 
   if (!character) {
-    throw new GameError("CHARACTER_NOT_FOUND", "Персонаж не найден", 404)
+    throw new GameError('CHARACTER_NOT_FOUND', 'Персонаж не найден', 404)
   }
 
   const taken = await prisma.characterState.findUnique({
@@ -33,7 +33,7 @@ export async function takeCharacter(input: {
   })
 
   if (taken) {
-    throw new GameError("CHARACTER_TAKEN", "Этого персонажа уже взяли", 409)
+    throw new GameError('CHARACTER_TAKEN', 'Этого персонажа уже взяли', 409)
   }
 
   return prisma.characterState.create({
@@ -59,11 +59,11 @@ export async function releaseCharacter(input: {
   })
 
   if (!state || state.session.code !== input.sessionCode.toUpperCase()) {
-    throw new GameError("CHARACTER_NOT_FOUND", "Персонаж не найден", 404)
+    throw new GameError('CHARACTER_NOT_FOUND', 'Персонаж не найден', 404)
   }
 
   if (state.participantId !== input.participantId) {
-    throw new GameError("NOT_A_PARTICIPANT", "Это не ваш персонаж", 403)
+    throw new GameError('NOT_A_PARTICIPANT', 'Это не ваш персонаж', 403)
   }
 
   await prisma.inventoryCard.deleteMany({
@@ -80,11 +80,11 @@ export async function listCharacters(sessionCode: string) {
   })
 
   if (!session) {
-    throw new GameError("SESSION_NOT_FOUND", "Партия не найдена", 404)
+    throw new GameError('SESSION_NOT_FOUND', 'Партия не найдена', 404)
   }
 
   const takenIds = new Set(session.characters.map((state) => state.characterId))
-  const characters = await prisma.character.findMany({ orderBy: { name: "asc" } })
+  const characters = await prisma.character.findMany({ orderBy: { name: 'asc' } })
 
   return characters.map((character) => ({
     id: character.id,

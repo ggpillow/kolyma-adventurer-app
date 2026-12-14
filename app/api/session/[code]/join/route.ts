@@ -1,9 +1,9 @@
-import { randomUUID } from "node:crypto"
-import { NextResponse } from "next/server"
-import { prisma } from "@/lib/prisma"
-import { heroByRef } from "@/lib/content/characters"
+import { randomUUID } from 'node:crypto'
+import { NextResponse } from 'next/server'
+import { prisma } from '@/lib/prisma'
+import { heroByRef } from '@/lib/content/characters'
 
-export const dynamic = "force-dynamic"
+export const dynamic = 'force-dynamic'
 
 type JoinBody = {
   name: string
@@ -11,18 +11,27 @@ type JoinBody = {
 }
 
 function parseJoinBody(raw: unknown): JoinBody | null {
-  if (typeof raw !== "object" || raw === null) return null
+  if (typeof raw !== 'object' || raw === null) return null
 
   const record = raw as Record<string, unknown>
-  const name = typeof record.name === "string" ? record.name.trim() : ""
-  const heroId = typeof record.heroId === "string" ? record.heroId : ""
+  const name = typeof record.name === 'string' ? record.name.trim() : ''
+  const heroId = typeof record.heroId === 'string' ? record.heroId : ''
 
   if (!name || !heroId) return null
   return { name, heroId }
 }
 
 async function loadJoinableSession(code: string): Promise<
-  | { ok: true; session: { id: string; status: string; maxPlayers: number; takenSeats: number[]; takenHeroes: string[] } }
+  | {
+      ok: true
+      session: {
+        id: string
+        status: string
+        maxPlayers: number
+        takenSeats: number[]
+        takenHeroes: string[]
+      }
+    }
   | { ok: false; response: NextResponse }
 > {
   const session = await prisma.session.findUnique({
@@ -37,10 +46,16 @@ async function loadJoinableSession(code: string): Promise<
   })
 
   if (!session) {
-    return { ok: false, response: NextResponse.json({ message: "Партия не найдена" }, { status: 404 }) }
+    return {
+      ok: false,
+      response: NextResponse.json({ message: 'Партия не найдена' }, { status: 404 }),
+    }
   }
-  if (session.status !== "LOBBY") {
-    return { ok: false, response: NextResponse.json({ message: "Игра уже началась" }, { status: 409 }) }
+  if (session.status !== 'LOBBY') {
+    return {
+      ok: false,
+      response: NextResponse.json({ message: 'Игра уже началась' }, { status: 409 }),
+    }
   }
 
   return {
@@ -57,7 +72,7 @@ async function loadJoinableSession(code: string): Promise<
 
 function assertHeroFree(takenHeroes: string[], heroId: string): NextResponse | null {
   if (takenHeroes.includes(heroId)) {
-    return NextResponse.json({ message: "Этот герой уже занят" }, { status: 409 })
+    return NextResponse.json({ message: 'Этот герой уже занят' }, { status: 409 })
   }
   return null
 }
@@ -75,12 +90,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
   const body = parseJoinBody(raw)
 
   if (!body) {
-    return NextResponse.json({ message: "Введите имя и героя" }, { status: 400 })
+    return NextResponse.json({ message: 'Введите имя и героя' }, { status: 400 })
   }
 
   const hero = heroByRef(body.heroId)
   if (!hero) {
-    return NextResponse.json({ message: "Выберите героя" }, { status: 400 })
+    return NextResponse.json({ message: 'Выберите героя' }, { status: 400 })
   }
 
   const loaded = await loadJoinableSession(code)
@@ -91,7 +106,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
 
   const seat = nextFreeSeat(loaded.session.takenSeats, loaded.session.maxPlayers)
   if (seat === null) {
-    return NextResponse.json({ message: "Нет свободных мест" }, { status: 409 })
+    return NextResponse.json({ message: 'Нет свободных мест' }, { status: 409 })
   }
 
   const token = randomUUID()

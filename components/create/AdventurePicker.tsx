@@ -1,6 +1,6 @@
-"use client"
+'use client'
 
-import { ADVENTURES } from "@/lib/content/adventures"
+import { ADVENTURES } from '@/lib/content/adventures'
 
 export function AdventurePicker({
   selected,
@@ -13,17 +13,17 @@ export function AdventurePicker({
     <div className="space-y-4">
       <div>
         <p className="label-caps">Куда идём</p>
-        <h1 className="mt-1 font-[family-name:var(--font-heading)] text-[26px] leading-tight tracking-[-0.03em] text-bone">
+        <h1 className="text-bone mt-1 font-[family-name:var(--font-heading)] text-[26px] leading-tight tracking-[-0.03em]">
           Выберите приключение
         </h1>
-        <p className="mt-2 text-[13px] leading-relaxed text-smoke">
+        <p className="text-smoke mt-2 text-[13px] leading-relaxed">
           Сейчас играются «Дождь» и «Перевал». Остальные истории готовятся.
         </p>
       </div>
 
       <ul className="space-y-2">
         {ADVENTURES.map((adventure) => {
-          const ready = adventure.status === "ready"
+          const ready = adventure.status === 'ready'
           const active = adventure.slug === selected
 
           return (
@@ -33,26 +33,26 @@ export function AdventurePicker({
                 disabled={!ready}
                 onClick={() => onSelect(adventure.slug)}
                 className={[
-                  "w-full rounded-[var(--radius-card)] border px-4 py-3.5 text-left transition",
-                  active ? "border-ice bg-ice/10" : "border-edge bg-surface",
-                  ready ? "hover:border-ice/40 hover:bg-raised" : "opacity-45",
-                ].join(" ")}
+                  'w-full rounded-[var(--radius-card)] border px-4 py-3.5 text-left transition',
+                  active ? 'border-ice bg-ice/10' : 'border-edge bg-surface',
+                  ready ? 'hover:border-ice/40 hover:bg-raised' : 'opacity-45',
+                ].join(' ')}
               >
                 <div className="flex items-baseline justify-between gap-3">
-                  <p className="text-[15px] text-bone">
+                  <p className="text-bone text-[15px]">
                     {adventure.title}
-                    <span className="ml-2 text-[11px] text-ash">{adventure.symbol}</span>
+                    <span className="text-ash ml-2 text-[11px]">{adventure.symbol}</span>
                   </p>
                   <span
                     className={[
-                      "shrink-0 rounded-full px-2 py-0.5 text-[10px] uppercase tracking-[0.06em]",
-                      ready ? "bg-ice/15 text-glow" : "bg-copper/15 text-copper",
-                    ].join(" ")}
+                      'shrink-0 rounded-full px-2 py-0.5 text-[10px] tracking-[0.06em] uppercase',
+                      ready ? 'bg-ice/15 text-glow' : 'bg-copper/15 text-copper',
+                    ].join(' ')}
                   >
-                    {ready ? adventure.difficultyLabel : "в разработке"}
+                    {ready ? adventure.difficultyLabel : 'в разработке'}
                   </span>
                 </div>
-                <p className="mt-1 text-[12px] leading-relaxed text-smoke">{adventure.tagline}</p>
+                <p className="text-smoke mt-1 text-[12px] leading-relaxed">{adventure.tagline}</p>
               </button>
             </li>
           )

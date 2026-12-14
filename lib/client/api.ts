@@ -1,10 +1,10 @@
-const base = ""
+const base = ''
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${base}${path}`, {
     ...init,
     headers: {
-      "Content-Type": "application/json",
+      'Content-Type': 'application/json',
       ...(init?.headers ?? {}),
     },
   })
@@ -12,7 +12,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const data = await response.json().catch(() => ({}))
 
   if (!response.ok) {
-    const message = (data as { message?: string }).message ?? "Ошибка запроса"
+    const message = (data as { message?: string }).message ?? 'Ошибка запроса'
     throw new Error(message)
   }
 
@@ -52,25 +52,25 @@ export type CharacterView = {
 }
 
 export const api = {
-  adventures: () => request<{ adventures: Adventure[] }>("/api/adventures"),
+  adventures: () => request<{ adventures: Adventure[] }>('/api/adventures'),
 
   createSession: (body: { adventureSlug: string; participantName: string }) =>
     request<{ sessionId: string; code: string; token: string; participantId: string }>(
-      "/api/session",
-      { method: "POST", body: JSON.stringify(body) },
+      '/api/session',
+      { method: 'POST', body: JSON.stringify(body) },
     ),
 
   joinSession: (code: string, name: string) =>
-    request<{ participantId: string; seat: number; token: string }>(
-      `/api/session/${code}/join`,
-      { method: "POST", body: JSON.stringify({ name }) },
-    ),
+    request<{ participantId: string; seat: number; token: string }>(`/api/session/${code}/join`, {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    }),
 
   characters: (code: string) =>
     request<{ characters: CharacterView[] }>(`/api/session/${code}/characters`),
 
   recipes: (code: string, token: string) =>
     request<{ recipes: RecipeView[] }>(`/api/session/${code}/recipes`, {
-      headers: { "x-participant-token": token },
+      headers: { 'x-participant-token': token },
     }),
 }

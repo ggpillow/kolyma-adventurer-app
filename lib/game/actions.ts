@@ -1,7 +1,7 @@
-import { prisma } from "../prisma"
-import { GameError } from "./errors"
-import { isCriticalFailureRoll, isSuccessRoll, MAX_TRAUMAS } from "./rules"
-import { requireActions } from "./turn"
+import { prisma } from '../prisma'
+import { GameError } from './errors'
+import { isCriticalFailureRoll, isSuccessRoll, MAX_TRAUMAS } from './rules'
+import { requireActions } from './turn'
 
 async function loadState(input: {
   sessionCode: string
@@ -17,7 +17,7 @@ async function loadState(input: {
   })
 
   if (!participant || participant.session.code !== input.sessionCode.toUpperCase()) {
-    throw new GameError("NOT_A_PARTICIPANT", "Участник не найден", 404)
+    throw new GameError('NOT_A_PARTICIPANT', 'Участник не найден', 404)
   }
 
   const state = input.characterStateId
@@ -25,19 +25,15 @@ async function loadState(input: {
     : participant.characters[0]
 
   if (!state) {
-    throw new GameError("CHARACTER_NOT_FOUND", "Сначала выберите персонажа", 409)
+    throw new GameError('CHARACTER_NOT_FOUND', 'Сначала выберите персонажа', 409)
   }
 
   if (state.eliminated) {
-    throw new GameError("CHARACTER_ELIMINATED", "Персонаж выбыл", 409)
+    throw new GameError('CHARACTER_ELIMINATED', 'Персонаж выбыл', 409)
   }
 
   if (state.energy <= 0) {
-    throw new GameError(
-      "NOT_ENOUGH_ENERGY",
-      "Персонаж обессилен и не может действовать",
-      409,
-    )
+    throw new GameError('NOT_ENOUGH_ENERGY', 'Персонаж обессилен и не может действовать', 409)
   }
 
   return { participant, state }
@@ -48,15 +44,15 @@ function pickRandom<T>(items: T[]): T | null {
   return items[Math.floor(Math.random() * items.length)]
 }
 
-async function drawRandom(kind: "RESOURCE" | "WATER" | "TREASURE") {
-  if (kind === "TREASURE") {
+async function drawRandom(kind: 'RESOURCE' | 'WATER' | 'TREASURE') {
+  if (kind === 'TREASURE') {
     return pickRandom(await prisma.treasure.findMany())
   }
 
-  if (kind === "WATER") {
+  if (kind === 'WATER') {
     // Вода — конкретный ресурс, а не любой из колоды.
     // Если такого ресурса в базе нет, откатываемся на любую карту, кроме «Мусора».
-    const water = await prisma.resource.findMany({ where: { name: "Вода" } })
+    const water = await prisma.resource.findMany({ where: { name: 'Вода' } })
     if (water.length > 0) return pickRandom(water)
 
     return pickRandom(await prisma.resource.findMany({ where: { isJoker: false } }))
@@ -68,17 +64,17 @@ async function drawRandom(kind: "RESOURCE" | "WATER" | "TREASURE") {
 async function giveResource(input: {
   sessionId: string
   participantId: string
-  kind: "RESOURCE" | "WATER" | "TREASURE"
+  kind: 'RESOURCE' | 'WATER' | 'TREASURE'
 }) {
-  if (input.kind === "TREASURE") {
-    const treasure = await drawRandom("TREASURE")
+  if (input.kind === 'TREASURE') {
+    const treasure = await drawRandom('TREASURE')
     if (!treasure) return null
 
     return prisma.inventoryCard.create({
       data: {
         sessionId: input.sessionId,
         participantId: input.participantId,
-        kind: "TREASURE",
+        kind: 'TREASURE',
         treasureId: treasure.id,
       },
     })
@@ -121,7 +117,7 @@ export async function explore(input: {
           actionsLeft: { decrement: 1 },
           traumas,
           eliminated,
-          eliminationReason: eliminated ? "Третья травма" : null,
+          eliminationReason: eliminated ? 'Третья травма' : null,
         },
       })
 
@@ -129,13 +125,13 @@ export async function explore(input: {
         data: {
           sessionId: participant.sessionId,
           round: 0,
-          phase: "HEROES",
+          phase: 'HEROES',
           note: `${participant.name}: критическая неудача, травма ${traumas}`,
         },
       })
     })
 
-    return { result: "CRITICAL_FAILURE", traumas, card: null }
+    return { result: 'CRITICAL_FAILURE', traumas, card: null }
   }
 
   if (!isSuccessRoll(input.die)) {
@@ -144,13 +140,13 @@ export async function explore(input: {
       data: { actionsLeft: { decrement: 1 } },
     })
 
-    return { result: "FAILURE", traumas: state.traumas, card: null }
+    return { result: 'FAILURE', traumas: state.traumas, card: null }
   }
 
   const card = await giveResource({
     sessionId: participant.sessionId,
     participantId: participant.id,
-    kind: "RESOURCE",
+    kind: 'RESOURCE',
   })
 
   await prisma.characterState.update({
@@ -158,7 +154,7 @@ export async function explore(input: {
     data: { actionsLeft: { decrement: 1 } },
   })
 
-  return { result: "SUCCESS", traumas: state.traumas, card }
+  return { result: 'SUCCESS', traumas: state.traumas, card }
 }
 
 /**
@@ -180,13 +176,13 @@ export async function openChest(input: {
       data: { actionsLeft: { decrement: 1 } },
     })
 
-    return { result: "LOCKED", card: null }
+    return { result: 'LOCKED', card: null }
   }
 
   const card = await giveResource({
     sessionId: participant.sessionId,
     participantId: participant.id,
-    kind: "TREASURE",
+    kind: 'TREASURE',
   })
 
   await prisma.characterState.update({
@@ -194,7 +190,7 @@ export async function openChest(input: {
     data: { actionsLeft: { decrement: 1 } },
   })
 
-  return { result: "OPENED", card }
+  return { result: 'OPENED', card }
 }
 
 /** Пополнить запас воды. 1 действие, карта воды из колоды ресурсов */
@@ -209,7 +205,7 @@ export async function drawWater(input: {
   const card = await giveResource({
     sessionId: participant.sessionId,
     participantId: participant.id,
-    kind: "WATER",
+    kind: 'WATER',
   })
 
   await prisma.characterState.update({
@@ -217,5 +213,5 @@ export async function drawWater(input: {
     data: { actionsLeft: { decrement: 1 } },
   })
 
-  return { result: "OK", card }
+  return { result: 'OK', card }
 }

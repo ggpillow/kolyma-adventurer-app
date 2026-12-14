@@ -1,10 +1,10 @@
-import type { Snapshot } from "@/lib/client/useTable"
-import { leaderOf } from "@/lib/client/leader"
-import { storyParagraph, type StoryParagraph } from "@/lib/content/paragraphs"
-import { adventureFor } from "@/lib/content/adventures"
+import type { Snapshot } from '@/lib/client/useTable'
+import { leaderOf } from '@/lib/client/leader'
+import { storyParagraph, type StoryParagraph } from '@/lib/content/paragraphs'
+import { adventureFor } from '@/lib/content/adventures'
 
-export type Paragraph = NonNullable<Snapshot["paragraph"]>
-export type Choice = Paragraph["choices"][number]
+export type Paragraph = NonNullable<Snapshot['paragraph']>
+export type Choice = Paragraph['choices'][number]
 export type Adventure = NonNullable<ReturnType<typeof adventureFor>>
 
 export interface PlayView {
@@ -31,7 +31,10 @@ export interface PlayView {
 }
 
 export function splitParagraph(text: string): string[] {
-  return text.split(/\n+/).map((line) => line.trim()).filter(Boolean)
+  return text
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
 }
 
 export function paragraphTitle(db: Paragraph | null, book: StoryParagraph | null): string | null {
@@ -58,7 +61,10 @@ export function computeMyVote(
   return voteFor.choiceId
 }
 
-export function computePicked(decision: Snapshot["lastDecision"], db: Paragraph | null): string | null {
+export function computePicked(
+  decision: Snapshot['lastDecision'],
+  db: Paragraph | null,
+): string | null {
   if (!decision || !db) return null
   if (decision.paragraphNo !== db.number) return null
   return decision.choiceId
@@ -66,7 +72,7 @@ export function computePicked(decision: Snapshot["lastDecision"], db: Paragraph 
 
 export function computeDecided(
   db: Paragraph | null,
-  decision: Snapshot["lastDecision"],
+  decision: Snapshot['lastDecision'],
   redecide: boolean,
 ): boolean {
   if (redecide) return false
@@ -122,9 +128,9 @@ export function phaseOf(
   view: PlayView,
   folded: number | null,
   choosingEnding: boolean,
-): "reading" | "folded" | "empty" | "ending" {
-  if (choosingEnding) return "ending"
-  if (view.number !== null && folded === view.number) return "folded"
-  if (view.number !== null && (view.dbParagraph !== null || view.book !== null)) return "reading"
-  return "empty"
+): 'reading' | 'folded' | 'empty' | 'ending' {
+  if (choosingEnding) return 'ending'
+  if (view.number !== null && folded === view.number) return 'folded'
+  if (view.number !== null && (view.dbParagraph !== null || view.book !== null)) return 'reading'
+  return 'empty'
 }

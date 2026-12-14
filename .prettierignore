@@ -1,0 +1,7 @@
+node_modules
+.next
+coverage
+prisma/migrations
+public
+*.md
+package-lock.json
