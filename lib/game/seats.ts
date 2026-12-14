@@ -1,31 +1,57 @@
-export type SeatInput = { name: string; heroId: string | null }
 export type Loose = Record<string, unknown>
 
-export const str = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
+type SeatInput = {
+  name: string
+  heroId: string | null
+}
 
-export function seatFromItem(item: Loose, index: number): SeatInput {
+function normalizeString(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function isSeatRecord(value: unknown): value is Loose {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function seatFromItem(item: Loose, index: number): SeatInput {
+  const name = normalizeString(item.name)
+  const heroId = normalizeString(item.heroId ?? item.characterId ?? item.hero)
+
   return {
-    name: str(item.name) || `Игрок ${index + 1}`,
-    heroId: str(item.heroId ?? item.characterId ?? item.hero) || null,
+    name: name || `Игрок ${index + 1}`,
+    heroId: heroId || null,
   }
 }
 
-export function seatsFromArray(raw: unknown[]): SeatInput[] {
-  return raw
-    .filter((item): item is Loose => Boolean(item) && typeof item === 'object')
-    .map((item, index) => seatFromItem(item, index))
+function seatsFromArray(items: unknown[]): SeatInput[] {
+  return items.filter(isSeatRecord).map(seatFromItem)
 }
 
-export function seatFromSingle(body: Loose): SeatInput | null {
-  const heroId = str(body.heroId ?? body.characterId)
-  if (!heroId) return null
-  return { name: str(body.name) || 'Игрок 1', heroId }
+function seatFromSingle(body: Loose): SeatInput | null {
+  const heroId = normalizeString(body.heroId ?? body.characterId)
+
+  if (!heroId) {
+    return null
+  }
+
+  return {
+    name: normalizeString(body.name) || 'Игрок 1',
+    heroId,
+  }
 }
 
 export function collectSeats(body: Loose | null): SeatInput[] {
-  const raw = body?.players ?? body?.participants
-  if (Array.isArray(raw)) return seatsFromArray(raw)
+  if (!body) {
+    return []
+  }
 
-  const single = body ? seatFromSingle(body) : null
-  return single ? [single] : []
+  const players = body.players ?? body.participants
+
+  if (Array.isArray(players)) {
+    return seatsFromArray(players)
+  }
+
+  const singleSeat = seatFromSingle(body)
+
+  return singleSeat ? [singleSeat] : []
 }
