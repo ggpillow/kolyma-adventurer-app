@@ -17,6 +17,15 @@ import { CombatScreen } from '@/components/game/screens/CombatScreen'
 import { PrepScreen } from '@/components/game/screens/PrepScreen'
 import { MapScreen } from '@/components/game/screens/MapScreen'
 import { EpigraphScreen } from '@/components/game/screens/EpigraphScreen'
+import {
+  PHASE_LABELS,
+  SCREEN_BY_TAB as screenByTab,
+  tabKeyForScreen,
+  shouldShowOnboarding,
+  statusMessage,
+  type Screen,
+  type Intro,
+} from './tableRules'
 
 // ─── Типы, выведенные из useTable (без дублирования и без any) ──────
 
@@ -28,40 +37,7 @@ type TableWithSeat = TableState & {
 type SnapshotType = NonNullable<TableState['snapshot']>
 type StatusType = TableState['status']
 
-type Screen = 'play' | 'craft' | 'character' | 'party' | 'legends' | 'combat'
-type Intro = 'prep' | 'map' | 'epigraph' | 'done'
-
-// ─── Чистые хелперы (вынесены из компонента) ────────────────────────
-
-const phaseLabels: Record<string, string> = {
-  ADVENTURE: 'Приключения',
-  HEROES: 'Герои',
-  PURSUERS: 'Преследователи',
-}
-
-/** Соответствие key таба → screen. */
-const screenByTab: Record<string, Screen> = {
-  play: 'play',
-  hero: 'character',
-  craft: 'craft',
-  table: 'party',
-  legends: 'legends',
-  combat: 'combat',
-}
-
-/** Ключи таб → screen, обратный поиск по screen. */
-function tabKeyForScreen(screen: Screen): string {
-  const found = Object.entries(screenByTab).find(([, value]) => value === screen)
-  if (!found) return 'play'
-  return found[0]
-}
-
-/** Человекочитаемое сообщение для статуса соединения. */
-function statusMessage(status: StatusType): string {
-  if (status === 'offline') return 'Сервер не отвечает'
-  if (status === 'polling') return 'Обновляем напрямую'
-  return 'Подключаемся'
-}
+// ─── Хелперы, зависящие от типов AppShell ───────────────────────────
 
 /** Список табов зависит от наличия активной встречи. */
 function buildTabs(hasEncounter: boolean): Tab[] {
@@ -81,20 +57,9 @@ function buildHeader(code: string, status: StatusType, snapshot: SnapshotType) {
   return {
     code,
     status,
-    phaseLabel: phaseLabels[snapshot.session.phase] ?? '',
+    phaseLabel: PHASE_LABELS[snapshot.session.phase] ?? '',
     meta: `круг ${snapshot.session.round} · привал ${snapshot.session.campsitesCollected}/${snapshot.session.campsitesTotal}`,
   }
-}
-
-/** Показывать ли онбординг (prep → map → epigraph). */
-function shouldShowOnboarding(params: {
-  lobby: boolean
-  currentParagraphNo: number | null
-  intro: Intro
-}): boolean {
-  if (params.lobby) return false
-  if (params.currentParagraphNo !== null) return false
-  return params.intro !== 'done'
 }
 
 // ─── Подкомпоненты для возвратов ────────────────────────────────────
