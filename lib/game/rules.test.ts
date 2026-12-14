@@ -35,6 +35,7 @@ import {
   assertTrue,
   assertFalse,
   assertDeepEqual,
+  assertThrows,
   report,
 } from '../test/runner'
 
@@ -136,6 +137,12 @@ suite('rules', () => {
     test('4 — неуспех', () => assertFalse(isSuccessRoll(4)))
     test('1 — критический провал', () => assertTrue(isCriticalFailureRoll(1)))
     test('2 — не провал', () => assertFalse(isCriticalFailureRoll(2)))
+  })
+
+  suite('контракты — мусорный вход бросает', () => {
+    test('resolveAttack без аргументов — исключение', () => {
+      assertThrows(() => resolveAttack(undefined as never))
+    })
   })
 })
 
