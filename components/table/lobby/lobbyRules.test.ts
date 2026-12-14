@@ -27,7 +27,13 @@ const fakeStorage = {
   localStorage: fakeStorage,
 }
 
-import { validateLobby, creatorName, initialSlug, STORIES } from './lobbyRules'
+import {
+  validateLobby,
+  creatorName,
+  initialSlug,
+  STORIES,
+  submitLobbyAdventure,
+} from './lobbyRules'
 
 /** Кладёт место в хранилище в формате storage.ts: { active, seats: [] } */
 function seedSeat(code: string, participantId: string, token = 'tok'): void {
@@ -101,6 +107,38 @@ suite('lobbyRules', () => {
         STORIES.some((s) => s.status === 'wip'),
         'в список попал wip',
       )
+    })
+  })
+
+  suite('submitLobbyAdventure — отказы сервера', () => {
+    test('сервер вернул 500 — сообщение из ответа', async () => {
+      const original = globalThis.fetch
+      globalThis.fetch = (async () => ({
+        ok: false,
+        status: 500,
+        json: async () => ({ message: 'Упс' }),
+      })) as never
+      try {
+        const result = await submitLobbyAdventure('ABC12', 'tok', 'demo')
+        assertFalse(result.ok)
+        if (!result.ok) assertEqual(result.message, 'Упс')
+      } finally {
+        globalThis.fetch = original
+      }
+    })
+
+    test('fetch бросает (обрыв сети) — «Сервер не ответил»', async () => {
+      const original = globalThis.fetch
+      globalThis.fetch = (async () => {
+        throw new Error('offline')
+      }) as never
+      try {
+        const result = await submitLobbyAdventure('ABC12', 'tok', 'demo')
+        assertFalse(result.ok)
+        if (!result.ok) assertEqual(result.message, 'Сервер не ответил')
+      } finally {
+        globalThis.fetch = original
+      }
     })
   })
 })
