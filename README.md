@@ -1,36 +1,128 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Колыма. Приключение
+Настольная ролевая игра в браузере: партия на 1–5 игроков за одним столом
+(или по сети), с картой, крафтом, сокровищами и ветвящимся сюжетом.
 
-## Getting Started
+MVP-версия. Реализованы: создание партии, вход по коду, стол с ходами,
+крафт, сокровища, карта, легенды, завершение партии.
 
-First, run the development server:
+## Стек
+- **Next.js 16** (App Router) + **React 19**
+- **TypeScript** strict
+- **Prisma 7.10** + **PostgreSQL 17** (driver adapter `@prisma/adapter-pg`)
+- **Socket.IO** для realtime
+- **Tailwind CSS 4**
+- **ESLint 9** + **Prettier 3** + **husky** + **lint-staged**
+- **c8** для покрытия
+- **Docker Compose** для dev-окружения
+
+## Быстрый старт
+### Через Docker (рекомендуется)
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env
+docker compose up -d
+```
+Приложение — на http://localhost:3000, БД — на 127.0.0.1:5432
+
+Где что лежит
+app/            — страницы Next.js (App Router) и API-роуты
+components/     — React-компоненты
+lib/game/       — бизнес-логика игры (правила, ходы, крафт, карта)
+lib/content/    — статические данные (параграфы, персонажи, бестиарий)
+lib/db/         — адаптер Prisma (изоляция драйвера БД)
+lib/server/     — серверные утилиты
+prisma/         — схема, миграции, seed
+shared/         — типы, общие для клиента и сервера
+scripts/        — вспомогательные скрипты (db-up.ps1)
+
+Дерево сгруппировано по слоям стека, а не по доменам игры — признанный долг (R-04 в REVIEW.md), к переносу при переходе к бете.
+
+## Скрипты
+
+| Команда | Что делает |
+|---|---|
+| `npm run dev` | dev-сервер (tsx watch) |
+| `npm run build` | `next build` |
+| `npm start` | прод-сервер |
+| `npm run lint` | `eslint .` (0 errors, 0 warnings) |
+| `npm run typecheck` | `tsc --noEmit` (0 errors) |
+| `npm run format` | `prettier --write .` |
+| `npm run format:check` | проверка форматирования (для CI) |
+| `npm test` | `npx tsx lib/game/seats.test.ts` |
+| `npm run test:coverage` | тест + покрытие через `c8` |
+| `npm run db:migrate` | `prisma migrate dev` |
+| `npm run db:generate` | `prisma generate` |
+| `npm run db:seed` | `prisma db seed` (идемпотентен) |
+| `npm run db:studio` | Prisma Studio |
+
+
+## Соглашения
+### Стиль и типы
+- `tsc --noEmit` → **0 errors** обязателен для merge.
+- `eslint .` → **0 errors, 0 warnings** обязателен для merge.
+- `prettier --check .` → код отформатирован.
+
+### Сложность
+Правило `complexity: ["warn", 10]` в `eslint.config.mjs`. **Цель — 0
+функций >10.** На `mvp` было 20, сейчас 0. Новая функция >10 — блокирующий
+комментарий в PR.
+
+### Именование
+- Файлы: `kebab-case.ts`, компоненты — `PascalCase.tsx`.
+- Функции: глагол + существительное (`buildCharacterView`, `collectSeats`).
+- Константы: `SCREAMING_SNAKE_CASE` (`MAX_PLAYERS_PER_SESSION`).
+
+### Коммиты
+Conventional Commits: `feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `test:`.
+
+Один коммит — одна логическая правка. Атомарность важнее размера: лучше
+два маленьких, чем один большой.
+
+### Финальный прогон перед push
+```bash
+npm run format:check
+npm run typecheck
+npm run lint
+npm run test:coverage
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+⚠ **Сид только для dev.** `npx prisma db seed`:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- удаляет справочники (`resource`, `item`, `treasure`, `recipe`) через
+  `deleteMany` в порядке «дочерние → родительские»;
+- `adventure` с slug `demo` удаляется каскадно;
+- персонажи (`Character`) — `upsert` по `name`, не удаляются (FK из
+  `CharacterState`).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Никогда не запускай на рабочей базе.
 
-## Learn More
+Сид идемпотентен: повторный запуск проходит, `P2002` и `P2003` не падают
+(см. `REVIEW.md`, R-01a / R-01b).
 
-To learn more about Next.js, take a look at the following resources:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## CI / Quality Gate
+`.github/workflows/ci.yml` прогоняет на каждом push и PR:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. `npm ci`
+2. `npx prisma generate`
+3. `npm run format:check`
+4. `npm run typecheck`
+5. `npm run lint`
+6. `npm run test:coverage`
+7. upload `coverage/` как artifact
 
-## Deploy on Vercel
+Ветки `main` и `dev` защищены: merge блокируется, если `ci` или
+`quality-gate` — красный (Settings → Branches → Branch protection rules).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Job `quality-gate` — сводный: зависит от `ci` через `needs: ci`. Он нужен,
+чтобы в branch protection выбрать **один** статус «всё зелёное», а не
+перечислять пять шагов по отдельности.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Документация
+| Файл | Что |
+|---|---|
+| `ANALYSIS.md` | метрики до/после, инцидент R-00, архитектурные компромиссы |
+| `REVIEW.md` | 12 замечаний code review, статусы, приоритеты |
+| `REFACTORING.md` | что и почему изменено, история коммитов |
+| `README.md` | этот файл |

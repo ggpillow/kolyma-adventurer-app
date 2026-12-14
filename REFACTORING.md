@@ -1,7 +1,9 @@
 # Рефакторинг: что и почему изменено
 
-> Точка отсчёта — `mvp` (`9210ee2`). Текущее состояние — `dev` (`d88da0a`).
-> Всего 14 рефакторинг-коммитов. Метрики — в `ANALYSIS.md`, замечания — в `REVIEW.md`.
+> Точка отсчёта — `mvp` (`9210ee2`). Всего 15 рефакторинг-коммитов до
+> документации. После них — три коммита инфраструктуры (`chore(format)` по
+> проекту, `Dockerfile`, CI quality-gate); они **не** рефакторинг и в таблицу
+> ниже не входят. Метрики — в `ANALYSIS.md`, замечания — в `REVIEW.md`.
 
 ## Задача A. Линт: порог цикломатической сложности
 
@@ -190,7 +192,7 @@
 | `QrCode.tsx` | `<img>` без директивы | `renderQr` + `LocalWarning` + точечный disable | ≤10 |
 | `CreateWizard.tsx` | длинная `create` | разбита | ≤10 |
 | `HeroPicker.tsx` | `onPointerMove` >10 | разбит, `<img>` → `next/image` | ≤10 |
-| **Итог** | **20 функций >10, `eslint .` — 19 errors + 7 warnings** | **0 функций >10, `eslint .` — 0 errors, 0 warnings** | **R-06, R-07 закрыты** |
+| **Итог** | **20 функций >10, `eslint .` — 20 errors + 7 warnings** | **0 функций >10, `eslint .` — 0 errors, 0 warnings** | **R-06, R-07 закрыты** |
 
 ## Что НЕ меняли и почему
 
@@ -203,6 +205,21 @@
 - **Библиотека тестов** — сейчас `console.assert` в одном файле. Полный
   vitest с покрытием — при переходе к бете. Текущий тест идёт в CI и
   проверяет бизнес-правило за миллисекунды.
+
+### Что добавили **вне** рефакторинга (но в этой же итерации)
+
+- **`.prettierrc.json` + `.prettierignore`** — единый стиль форматирования;
+  первый прогон по проекту затронул 129 файлов.
+- **`.husky/pre-commit`** — `npx lint-staged`; `typecheck` **умышленно не**
+  включён в хук: `tsc` проверяет весь проект (15–20 сек), это работа CI, а не
+  pre-commit.
+- **`.github/workflows/ci.yml`** — добавлен шаг `Format check` перед
+  `Typecheck` и job `quality-gate`, на который ссылается branch protection.
+- **`Dockerfile`** — `node:20-alpine` + `npm ci` + `prisma generate`;
+  `compose.yaml` переведён на `build: .` вместо `image: node:20-alpine`.
+- **`eslint.config.mjs`** — `ignores: ["coverage/**", ".next/**",
+  "node_modules/**", "dist/**", "app/generated/**"]`; ESLint 9 удалил
+  `.eslintignore`, пришлось переносить.
 
 ## История коммитов рефакторинга
 
@@ -233,3 +250,12 @@
 > `MemoryList`. Разбиты на два коммита, чтобы каждый откатывался отдельно.
 > То же — `6b8753d` и `81d1b5a` для `polaroid/`: первый создаёт модуль,
 > второй дописывает забытый импорт в `table/LobbyView.tsx`.
+
+### Коммиты вне рефакторинга (инфраструктура и документация)
+
+| Коммит | Тип | Что |
+|---|---|---|
+| (перед `ea7c24e`) | `chore(lint)` | правило `complexity` в `eslint.config.mjs` |
+| (между `00a0172` и `6b8753d`) | `refactor(session)`, `fix(db)` | `MAX_PLAYERS_PER_SESSION`, `lib/game/seats.ts`, `lib/db/adapter.ts` |
+| `chore(format,ci,docker)` | `chore` | Prettier по проекту, `Dockerfile`, quality-gate, `pre-commit` |
+| `docs(...)` | `docs` | `ANALYSIS.md`, `REVIEW.md`, `REFACTORING.md`, `README.md` |
