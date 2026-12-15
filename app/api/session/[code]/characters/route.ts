@@ -1,5 +1,5 @@
-import { listCharacters } from '@/lib/game/characters'
 import { ok, toErrorResponse } from '@/lib/api/respond'
+import { listCharacters } from '@/lib/game/characters'
 
 export const dynamic = 'force-dynamic'
 
