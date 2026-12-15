@@ -1,12 +1,12 @@
-/**
- * Тесты `lobbyRules` — валидация лобби без React.
- *
- * Секрет модуля: правило «устройство привязано к месту» спрятано
- * за `validateLobby()`. Тест подменяет `window.localStorage` заглушкой,
- * потому что `storage.ts` работает только в браузере (`typeof window`).
- */
-
-import { suite, test, assertEqual, assertTrue, assertFalse, report } from '@/lib/test/runner'
+import {
+  suite,
+  test,
+  assertEqual,
+  assertTrue,
+  assertFalse,
+  assertDeepEqual,
+  report,
+} from '@/lib/test/runner'
 
 // ─── Заглушка браузерного хранилища — до импорта storage.ts ─────────
 
@@ -41,13 +41,24 @@ function seedSeat(code: string, participantId: string, token = 'tok'): void {
   store.set(key, JSON.stringify({ active: participantId, seats: [{ token, participantId }] }))
 }
 
+/** Подменяет fetch на время одного теста и восстанавливает исходный. */
+async function withFetch<T>(replacement: unknown, body: () => Promise<T>): Promise<T> {
+  const original = globalThis.fetch
+  globalThis.fetch = replacement as typeof fetch
+  try {
+    return await body()
+  } finally {
+    globalThis.fetch = original
+  }
+}
+
 suite('lobbyRules', () => {
   suite('initialSlug — первый доступный сюжет', () => {
-    test('возвращает slug первого сюжета не wip', () => {
+    test('возвращает slug первого сюжета', () => {
       assertEqual(initialSlug(), STORIES[0]?.slug ?? '')
     })
 
-    test('пустой список сюжетов — пустая строка, не падает', () => {
+    test('возвращает строку даже при отсутствии сюжетов', () => {
       assertEqual(typeof initialSlug(), 'string')
     })
   })
@@ -61,9 +72,29 @@ suite('lobbyRules', () => {
       assertEqual(creatorName(participants), 'Аня')
     })
 
+    test('берёт первого создателя, если их несколько', () => {
+      const participants = [
+        { id: '1', name: 'Аня', role: 'CREATOR' },
+        { id: '2', name: 'Боря', role: 'CREATOR' },
+      ] as never
+      assertEqual(creatorName(participants), 'Аня')
+    })
+
     test('нет создателя — «Создатель»', () => {
       const participants = [{ id: '1', name: 'Аня', role: 'PLAYER' }] as never
       assertEqual(creatorName(participants), 'Создатель')
+    })
+
+    test('пустой список — «Создатель»', () => {
+      assertEqual(creatorName([] as never), 'Создатель')
+    })
+
+    test('участники не переданы — «Создатель», не падает', () => {
+      assertEqual(creatorName(undefined as never), 'Создатель')
+    })
+
+    test('участники не массив — «Создатель», не падает', () => {
+      assertEqual(creatorName({} as never), 'Создатель')
     })
   })
 
@@ -90,6 +121,12 @@ suite('lobbyRules', () => {
       assertEqual(validateLobby('demo', 'abc12'), null)
     })
 
+    test('код с пробелами по краям находит то же место', () => {
+      store.clear()
+      seedSeat('ABC12', 'p1')
+      assertEqual(validateLobby('demo', '  ABC12  '), null)
+    })
+
     test('место без токена — ошибка привязки', () => {
       store.clear()
       store.set(
@@ -98,47 +135,147 @@ suite('lobbyRules', () => {
       )
       assertTrue(validateLobby('demo', 'ABC12')?.includes('не привязано') ?? false)
     })
+
+    test('пустой токен — ошибка привязки', () => {
+      store.clear()
+      store.set(
+        'kolyma:seats:ABC12',
+        JSON.stringify({ active: 'p1', seats: [{ participantId: 'p1', token: '' }] }),
+      )
+      assertTrue(validateLobby('demo', 'ABC12')?.includes('не привязано') ?? false)
+    })
+
+    test('чужой код — ошибка привязки', () => {
+      store.clear()
+      seedSeat('XYZ99', 'p1')
+      assertTrue(validateLobby('demo', 'ABC12')?.includes('не привязано') ?? false)
+    })
+
+    test('slug проверяется раньше места', () => {
+      store.clear()
+      assertEqual(validateLobby('', 'ABC12'), 'Выберите сюжет')
+    })
   })
 
   suite('STORIES — список сюжетов', () => {
-    test('не пустой и без wip', () => {
+    test('не пустой', () => {
       assertTrue(STORIES.length > 0, 'нет доступных сюжетов')
+    })
+
+    test('без сюжетов в статусе wip', () => {
       assertFalse(
         STORIES.some((s) => s.status === 'wip'),
         'в список попал wip',
       )
     })
+
+    test('у каждого сюжета есть непустой slug', () => {
+      assertTrue(STORIES.every((s) => typeof s.slug === 'string' && s.slug.length > 0))
+    })
   })
 
   suite('submitLobbyAdventure — отказы сервера', () => {
-    test('сервер вернул 500 — сообщение из ответа', async () => {
-      const original = globalThis.fetch
-      globalThis.fetch = (async () => ({
-        ok: false,
-        status: 500,
-        json: async () => ({ message: 'Упс' }),
-      })) as never
-      try {
-        const result = await submitLobbyAdventure('ABC12', 'tok', 'demo')
-        assertFalse(result.ok)
-        if (!result.ok) assertEqual(result.message, 'Упс')
-      } finally {
-        globalThis.fetch = original
-      }
+    test('успех — 200 с телом', async () => {
+      await withFetch(
+        async () => ({
+          ok: true,
+          status: 200,
+          json: async () => ({ ok: true }),
+        }),
+        async () => {
+          const result = await submitLobbyAdventure('ABC12', 'tok', 'demo')
+          assertDeepEqual(result, { ok: true })
+        },
+      )
+    })
+
+    test('сервер вернул 500 с сообщением — сообщение из ответа', async () => {
+      await withFetch(
+        async () => ({
+          ok: false,
+          status: 500,
+          json: async () => ({ message: 'Упс' }),
+        }),
+        async () => {
+          const result = await submitLobbyAdventure('ABC12', 'tok', 'demo')
+          assertFalse(result.ok)
+          if (!result.ok) assertEqual(result.message, 'Упс')
+        },
+      )
+    })
+
+    test('сервер вернул 500 без тела — сообщение по статусу', async () => {
+      await withFetch(
+        async () => ({
+          ok: false,
+          status: 500,
+          json: async () => {
+            throw new Error('not json')
+          },
+        }),
+        async () => {
+          const result = await submitLobbyAdventure('ABC12', 'tok', 'demo')
+          assertFalse(result.ok)
+          if (!result.ok) assertEqual(result.message, 'Сервер вернул 500')
+        },
+      )
+    })
+
+    test('сервер вернул 500 с телом без message — сообщение по статусу', async () => {
+      await withFetch(
+        async () => ({
+          ok: false,
+          status: 503,
+          json: async () => ({ detail: 'внутреннее' }),
+        }),
+        async () => {
+          const result = await submitLobbyAdventure('ABC12', 'tok', 'demo')
+          assertFalse(result.ok)
+          if (!result.ok) assertEqual(result.message, 'Сервер вернул 503')
+        },
+      )
+    })
+
+    test('сервер вернул 500 с message не строкой — сообщение по статусу', async () => {
+      await withFetch(
+        async () => ({
+          ok: false,
+          status: 500,
+          json: async () => ({ message: 42 }),
+        }),
+        async () => {
+          const result = await submitLobbyAdventure('ABC12', 'tok', 'demo')
+          assertFalse(result.ok)
+          if (!result.ok) assertEqual(result.message, 'Сервер вернул 500')
+        },
+      )
     })
 
     test('fetch бросает (обрыв сети) — «Сервер не ответил»', async () => {
-      const original = globalThis.fetch
-      globalThis.fetch = (async () => {
-        throw new Error('offline')
-      }) as never
-      try {
-        const result = await submitLobbyAdventure('ABC12', 'tok', 'demo')
-        assertFalse(result.ok)
-        if (!result.ok) assertEqual(result.message, 'Сервер не ответил')
-      } finally {
-        globalThis.fetch = original
-      }
+      await withFetch(
+        async () => {
+          throw new Error('offline')
+        },
+        async () => {
+          const result = await submitLobbyAdventure('ABC12', 'tok', 'demo')
+          assertFalse(result.ok)
+          if (!result.ok) assertEqual(result.message, 'Сервер не ответил')
+        },
+      )
+    })
+
+    test('код с пробелами по краям нормализуется в URL', async () => {
+      const urls: string[] = []
+      await withFetch(
+        async (url: string) => {
+          urls.push(url)
+          return { ok: true, status: 200, json: async () => ({ ok: true }) }
+        },
+        async () => {
+          await submitLobbyAdventure('  ABC12  ', 'tok', 'demo')
+        },
+      )
+      assertEqual(urls[0], '/api/session/ABC12/adventure')
     })
   })
 })
