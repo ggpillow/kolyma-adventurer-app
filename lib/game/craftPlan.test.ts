@@ -1,19 +1,5 @@
-/**
- * Тесты `craftPlan.ts` — планирование крафта как отдельный расчёт.
- *
- * Секрет модуля (слайд 14): правило покрытия. Наружу — `CraftPlan
- * { consume, missing }`; как именно «Мусор» подменяет недостающее — дело
- * модуля. Тест фиксирует три обещания:
- *
- *   1. хватает ресурсов — `missing = 0`, в `consume` ровно столько карт;
- *   2. не хватает — `missing` честно считает дыру;
- *   3. «Мусор» закрывает дыру по одной карте за единицу недостачи.
- *
- * Функция чистая: без БД, без `Date`, без `Math.random`. Карты — литералы.
- */
-
 import { planCraft, type HandCard, type Ingredient } from './craftPlan'
-import { suite, test, assertEqual, assertDeepEqual, report } from '../test/runner'
+import { suite, test, assertEqual, assertDeepEqual, assertTrue, report } from '../test/runner'
 
 const card = (id: string, resourceId: string | null): HandCard => ({ id, resourceId })
 
@@ -48,6 +34,25 @@ suite('craftPlan', () => {
 
       assertEqual(plan.consume.length, 1)
       assertEqual(plan.missing, 0)
+    })
+
+    test('порядок consume — по порядку карт в руке', () => {
+      const hand = [card('c3', 'wood'), card('c1', 'wood'), card('c2', 'wood')]
+      const ingredients: Ingredient[] = [{ resourceId: 'wood', quantity: 2 }]
+      const plan = planCraft(hand, ingredients, null)
+
+      assertDeepEqual(plan.consume, ['c3', 'c1'])
+    })
+
+    test('порядок consume — по порядку ингредиентов', () => {
+      const hand = [card('c1', 'wood'), card('c2', 'stone')]
+      const ingredients: Ingredient[] = [
+        { resourceId: 'stone', quantity: 1 },
+        { resourceId: 'wood', quantity: 1 },
+      ]
+      const plan = planCraft(hand, ingredients, null)
+
+      assertDeepEqual(plan.consume, ['c2', 'c1'])
     })
   })
 
@@ -90,6 +95,15 @@ suite('craftPlan', () => {
       assertDeepEqual([...plan.consume].sort(), ['c1', 'j1'])
     })
 
+    test('несколько «Мусора» — берётся ровно столько, сколько нужно', () => {
+      const hand = [card('j1', 'trash'), card('j2', 'trash'), card('j3', 'trash')]
+      const ingredients: Ingredient[] = [{ resourceId: 'wood', quantity: 2 }]
+      const plan = planCraft(hand, ingredients, 'trash')
+
+      assertEqual(plan.missing, 0)
+      assertDeepEqual(plan.consume, ['j1', 'j2'])
+    })
+
     test('«Мусора» не хватает — остаток уходит в missing', () => {
       const hand = [card('j1', 'trash')]
       const ingredients: Ingredient[] = [{ resourceId: 'wood', quantity: 3 }]
@@ -118,6 +132,29 @@ suite('craftPlan', () => {
     })
   })
 
+  suite('jokerResourceId совпадает с реальным ресурсом — фиксируем поведение', () => {
+    test('если карт хватает, джокер не трогается', () => {
+      const hand = [card('c1', 'wood')]
+      const ingredients: Ingredient[] = [{ resourceId: 'wood', quantity: 1 }]
+      const plan = planCraft(hand, ingredients, 'wood')
+
+      assertEqual(plan.missing, 0)
+      assertDeepEqual(plan.consume, ['c1'])
+    })
+
+    test('при дефиците по одному ресурсу остаток другого уходит как джокер', () => {
+      const hand = [card('c1', 'wood'), card('c2', 'wood')]
+      const ingredients: Ingredient[] = [
+        { resourceId: 'wood', quantity: 1 },
+        { resourceId: 'stone', quantity: 2 },
+      ]
+      const plan = planCraft(hand, ingredients, 'wood')
+
+      assertEqual(plan.missing, 1)
+      assertDeepEqual(plan.consume, ['c1', 'c2'])
+    })
+  })
+
   suite('крайние случаи — не падает', () => {
     test('пустая рука и пустые ингредиенты — пустой план', () => {
       const plan = planCraft([], [], null)
@@ -133,12 +170,28 @@ suite('craftPlan', () => {
       assertDeepEqual(plan.consume, [])
     })
 
+    test('карта с пустым resourceId тоже игнорируется', () => {
+      const hand = [card('c1', '')]
+      const plan = planCraft(hand, [{ resourceId: 'wood', quantity: 1 }], null)
+
+      assertEqual(plan.missing, 1)
+      assertDeepEqual(plan.consume, [])
+    })
+
     test('ингредиент с quantity = 0 не требует карт', () => {
       const hand = [card('c1', 'wood')]
       const plan = planCraft(hand, [{ resourceId: 'wood', quantity: 0 }], null)
 
       assertEqual(plan.missing, 0)
       assertDeepEqual(plan.consume, [])
+    })
+
+    test('ингредиент с отрицательным quantity не ломает результат', () => {
+      const hand = [card('c1', 'wood'), card('c2', 'wood')]
+      const plan = planCraft(hand, [{ resourceId: 'wood', quantity: -1 }], null)
+
+      assertEqual(plan.missing, 0)
+      assertDeepEqual(plan.consume, [], 'отрицательное количество не забирает карты')
     })
 
     test('одна карта не используется дважды', () => {
@@ -151,6 +204,18 @@ suite('craftPlan', () => {
 
       assertEqual(plan.missing, 1)
       assertDeepEqual(plan.consume, ['c1'], 'карта ушла в два ингредиента')
+    })
+
+    test('один вход не мутируется при расчёте', () => {
+      const hand = [card('c1', 'wood')]
+      const ingredients: Ingredient[] = [{ resourceId: 'wood', quantity: 2 }]
+      const handCopy = JSON.parse(JSON.stringify(hand))
+      const ingredientsCopy = JSON.parse(JSON.stringify(ingredients))
+
+      planCraft(hand, ingredients, 'trash')
+
+      assertDeepEqual(hand, handCopy)
+      assertDeepEqual(ingredients, ingredientsCopy)
     })
   })
 })

@@ -8,9 +8,17 @@ export type CraftPlan = {
 
 /**
  * Планирование крафта.
- * 1. Сначала берём точные совпадения ресурсов.
- * 2. Остаток покрываем картами «Мусор» — по одной на каждый недостающий.
- * 3. Всё, что осталось незакрытым, возвращаем как missing.
+ *
+ * Порядок шагов:
+ * 1. Каждая карта с ненулевым `resourceId` попадает в пул своего ресурса.
+ * 2. Ингредиенты берут карты из своих пулов в порядке перечисления.
+ * 3. Остаток дыры закрывается картами «Мусора» — по одной за единицу.
+ *
+ * Отрицательное `quantity` у ингредиента трактуется как 0.
+ *
+ * Контракт `jokerResourceId`: должен обозначать ресурс, которого нет
+ * среди `ingredients`. Если совпадает, карты этого ресурса могут быть
+ * израсходованы сверх заявленного — проверка лежит на вызывающем коде.
  */
 export function planCraft(
   hand: HandCard[],
@@ -20,7 +28,10 @@ export function planCraft(
   const pools = new Map<string, string[]>()
 
   for (const card of hand) {
-    if (!card.resourceId) continue
+    if (!card.resourceId) {
+      continue
+    }
+
     const pool = pools.get(card.resourceId) ?? []
     pool.push(card.id)
     pools.set(card.resourceId, pool)
@@ -30,12 +41,14 @@ export function planCraft(
   let missing = 0
 
   for (const ingredient of ingredients) {
+    const need = Math.max(0, ingredient.quantity)
     const pool = pools.get(ingredient.resourceId) ?? []
-    const take = Math.min(pool.length, ingredient.quantity)
+    const take = Math.min(pool.length, need)
 
     consume.push(...pool.slice(0, take))
-    if (take < ingredient.quantity) {
-      missing += ingredient.quantity - take
+
+    if (take < need) {
+      missing += need - take
     }
 
     pools.set(ingredient.resourceId, pool.slice(take))
