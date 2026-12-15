@@ -1,23 +1,13 @@
-const base = ''
-
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${base}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers ?? {}),
-    },
-  })
-
-  const data = await response.json().catch(() => ({}))
-
-  if (!response.ok) {
-    const message = (data as { message?: string }).message ?? 'Ошибка запроса'
-    throw new Error(message)
-  }
-
-  return data as T
-}
+import { z } from 'zod'
+import {
+  createSessionRequestSchema,
+  createSessionResponseSchema,
+  joinSessionRequestSchema,
+  joinSessionResponseSchema,
+  type CreateSessionRequest,
+  type CreateSessionResponse,
+  type JoinSessionResponse,
+} from '../../shared/sessionApi'
 
 export type Adventure = {
   slug: string
@@ -34,7 +24,10 @@ export type RecipeView = {
   name: string
   description: string | null
   energyCost: number
-  ingredients: { name: string; quantity: number }[]
+  ingredients: {
+    name: string
+    quantity: number
+  }[]
   available: boolean
   missing: number
 }
@@ -51,26 +44,125 @@ export type CharacterView = {
   taken: boolean
 }
 
-export const api = {
-  adventures: () => request<{ adventures: Adventure[] }>('/api/adventures'),
+function normalizeSessionCode(code: string): string {
+  return encodeURIComponent(code.trim().toUpperCase())
+}
 
-  createSession: (body: { adventureSlug: string; participantName: string }) =>
-    request<{ sessionId: string; code: string; token: string; participantId: string }>(
-      '/api/session',
-      { method: 'POST', body: JSON.stringify(body) },
-    ),
+function getErrorMessage(data: unknown): string {
+  if (
+    typeof data === 'object' &&
+    data !== null &&
+    'message' in data &&
+    typeof data.message === 'string'
+  ) {
+    return data.message
+  }
 
-  joinSession: (code: string, name: string) =>
-    request<{ participantId: string; seat: number; token: string }>(`/api/session/${code}/join`, {
+  return 'Ошибка запроса'
+}
+
+function createHeaders(init?: RequestInit): Headers {
+  const headers = new Headers(init?.headers)
+
+  if (typeof init?.body === 'string' && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
+
+  return headers
+}
+
+async function readResponse(response: Response): Promise<unknown> {
+  try {
+    return await response.json()
+  } catch {
+    throw new Error(`Сервер вернул некорректный ответ (HTTP ${response.status})`)
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit, schema?: z.ZodType<T>): Promise<T> {
+  const response = await fetch(path, {
+    ...init,
+    headers: createHeaders(init),
+  })
+
+  const data = await readResponse(response)
+
+  if (!response.ok) {
+    throw new Error(getErrorMessage(data))
+  }
+
+  if (schema) {
+    const result = schema.safeParse(data)
+
+    if (!result.success) {
+      throw new Error('Ответ сервера не соответствует ожидаемому формату')
+    }
+
+    return result.data
+  }
+
+  return data as T
+}
+
+async function createSession(body: CreateSessionRequest): Promise<CreateSessionResponse> {
+  const input = createSessionRequestSchema.parse(body)
+
+  return request<CreateSessionResponse>(
+    '/api/session',
+    {
       method: 'POST',
-      body: JSON.stringify({ name }),
-    }),
+      body: JSON.stringify(input),
+    },
+    createSessionResponseSchema,
+  )
+}
 
-  characters: (code: string) =>
-    request<{ characters: CharacterView[] }>(`/api/session/${code}/characters`),
+async function joinSession(
+  code: string,
+  name: string,
+  heroId: string,
+): Promise<JoinSessionResponse> {
+  const input = joinSessionRequestSchema.parse({
+    name,
+    heroId,
+  })
 
-  recipes: (code: string, token: string) =>
-    request<{ recipes: RecipeView[] }>(`/api/session/${code}/recipes`, {
-      headers: { 'x-participant-token': token },
-    }),
+  const sessionCode = normalizeSessionCode(code)
+
+  return request<JoinSessionResponse>(
+    `/api/session/${sessionCode}/join`,
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+    joinSessionResponseSchema,
+  )
+}
+
+function adventures() {
+  return request<{ adventures: Adventure[] }>('/api/adventures')
+}
+
+function characters(code: string) {
+  const sessionCode = normalizeSessionCode(code)
+
+  return request<{ characters: CharacterView[] }>(`/api/session/${sessionCode}/characters`)
+}
+
+function recipes(code: string, token: string) {
+  const sessionCode = normalizeSessionCode(code)
+
+  return request<{ recipes: RecipeView[] }>(`/api/session/${sessionCode}/recipes`, {
+    headers: {
+      'x-participant-token': token,
+    },
+  })
+}
+
+export const api = {
+  adventures,
+  createSession,
+  joinSession,
+  characters,
+  recipes,
 }
