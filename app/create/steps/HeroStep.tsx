@@ -1,6 +1,6 @@
 'use client'
 
-import { HeroPicker } from '@/components/create/HeroPicker'
+import { HeroPicker } from '@/components/game/screens/create/heroPicker/HeroPicker'
 import type { Slot } from './wizardRules'
 import { SlotRow } from './SlotRow'
 

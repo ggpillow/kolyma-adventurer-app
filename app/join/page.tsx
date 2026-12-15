@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { saveSeat } from '@/lib/client/storage'
-import { HeroPicker } from '@/components/create/HeroPicker'
+import { HeroPicker } from '@/components/game/screens/create/heroPicker/HeroPicker'
 
 /** Тело POST /api/session/[code]/join */
 type JoinBody = {
