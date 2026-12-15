@@ -9,10 +9,11 @@ function createPrismaClient(): PrismaClient {
   const connectionString = process.env.DATABASE_URL
 
   if (!connectionString) {
-    throw new Error('DATABASE_URL не задан. Проверь .env в корне проекта (см. .env.example).')
+    throw new Error('DATABASE_URL не задан. роверь .env в корне проекта.')
   }
 
   const adapter = createPrismaAdapter(connectionString)
+
   return new PrismaClient({ adapter })
 }
 
@@ -20,8 +21,4 @@ export const prisma = globalForPrisma.prisma ?? createPrismaClient()
 
 if (process.env.NODE_ENV !== 'production') {
   globalForPrisma.prisma = prisma
-}
-
-export function cn(...parts: Array<string | false | null | undefined>) {
-  return parts.filter(Boolean).join(' ')
 }
