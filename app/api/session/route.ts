@@ -1,48 +1,52 @@
 import { NextResponse } from 'next/server'
-import { prisma } from '@/lib/prisma'
-import { heroByRef, type Hero } from '@/lib/content/characters'
-import { defaultAdventure } from '@/lib/server/adventure'
+import { heroByRef } from '@/lib/content/characters'
 import { MAX_PLAYERS_PER_SESSION } from '@/lib/game/rules'
 import { collectSeats, type Loose } from '@/lib/game/seats'
-import { generateParticipantToken, generateSessionCode } from '@/lib/game/codes'
+import { defaultAdventure } from '@/lib/server/adventure'
+import { createParty, type PartySeat } from '@/lib/server/createParty'
 
 export const dynamic = 'force-dynamic'
 
-async function freeCode(): Promise<string> {
-  for (let attempt = 0; attempt < 12; attempt += 1) {
-    const code = generateSessionCode()
-    const busy = await prisma.session.findUnique({ where: { code }, select: { id: true } })
+type SeatInput = ReturnType<typeof collectSeats>[number]
 
-    if (!busy) {
-      return code
-    }
+function resolvePartySeats(seats: SeatInput[]): PartySeat[] | null {
+  const resolved: PartySeat[] = []
+
+  for (const seat of seats) {
+    const hero = heroByRef(seat.heroId)
+
+    if (!hero) return null
+
+    resolved.push({
+      name: seat.name,
+      hero,
+    })
   }
 
-  throw new Error('Не удалось подобрать код партии')
+  return resolved
 }
 
-async function resolveCharacter(hero: Hero): Promise<string> {
-  const found = await prisma.character.findFirst({
-    where: { OR: [{ id: hero.id }, { name: hero.name }] },
-    select: { id: true },
-  })
+function hasDuplicateHeroes(seats: PartySeat[]): boolean {
+  const ids = new Set(seats.map((seat) => seat.hero.id))
 
-  if (found) {
-    return found.id
+  return ids.size !== seats.length
+}
+
+function validateSeatCount(count: number): NextResponse | null {
+  if (count === 0) {
+    return NextResponse.json({ message: 'ыберите героя' }, { status: 400 })
   }
 
-  const created = await prisma.character.create({
-    data: {
-      id: hero.id,
-      name: hero.name,
-      bio: hero.bio,
-      maxHealth: hero.health,
-      maxEnergy: hero.energy,
-    },
-    select: { id: true },
-  })
+  if (count > MAX_PLAYERS_PER_SESSION) {
+    return NextResponse.json(
+      {
+        message: `а столом не больше ${MAX_PLAYERS_PER_SESSION} игроков`,
+      },
+      { status: 400 },
+    )
+  }
 
-  return created.id
+  return null
 }
 
 export async function POST(request: Request) {
@@ -50,73 +54,29 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => null)) as Loose | null
     const seats = collectSeats(body)
 
-    if (seats.length === 0) {
-      return NextResponse.json({ message: 'Выберите героя' }, { status: 400 })
+    const validationError = validateSeatCount(seats.length)
+    if (validationError) return validationError
+
+    const partySeats = resolvePartySeats(seats)
+
+    if (!partySeats) {
+      return NextResponse.json({ message: 'еизвестный герой' }, { status: 400 })
     }
 
-    if (seats.length > MAX_PLAYERS_PER_SESSION) {
+    if (hasDuplicateHeroes(partySeats)) {
       return NextResponse.json(
-        { message: `За столом не больше ${MAX_PLAYERS_PER_SESSION} игроков` },
-        { status: 400 },
+        { message: 'аждый игрок должен выбрать отдельного героя' },
+        { status: 409 },
       )
-    }
-
-    const heroes = seats.map((seat) => heroByRef(seat.heroId))
-
-    if (heroes.some((hero) => !hero)) {
-      return NextResponse.json({ message: 'Неизвестный герой' }, { status: 400 })
     }
 
     const adventure = await defaultAdventure()
 
     if (!adventure) {
-      return NextResponse.json({ message: 'В базе нет ни одного приключения' }, { status: 500 })
+      return NextResponse.json({ message: ' базе нет доступного приключения' }, { status: 500 })
     }
 
-    const code = await freeCode()
-
-    const session = await prisma.session.create({
-      data: {
-        code,
-        adventureId: adventure.id,
-        participants: {
-          create: seats.map((seat, index) => ({
-            name: seat.name,
-            seat: index,
-            token: generateParticipantToken(),
-            role: index === 0 ? 'CREATOR' : 'PLAYER',
-          })),
-        },
-      },
-      select: {
-        id: true,
-        code: true,
-        participants: {
-          select: { id: true, name: true, seat: true, token: true, role: true },
-          orderBy: { seat: 'asc' },
-        },
-      },
-    })
-
-    for (const [index, hero] of heroes.entries()) {
-      const participant = session.participants[index]
-
-      if (!hero || !participant) {
-        continue
-      }
-
-      const characterId = await resolveCharacter(hero)
-
-      await prisma.characterState.create({
-        data: {
-          sessionId: session.id,
-          participantId: participant.id,
-          characterId,
-          health: hero.health,
-          energy: hero.energy,
-        },
-      })
-    }
+    const session = await createParty(adventure.id, partySeats)
 
     return NextResponse.json({
       code: session.code,
@@ -128,12 +88,9 @@ export async function POST(request: Request) {
         role: participant.role,
       })),
     })
-  } catch (error) {
-    const detail =
-      error instanceof Error ? error.message.split('\n').slice(-3).join(' ') : String(error)
+  } catch (error: unknown) {
+    console.error('[session:create]', error)
 
-    console.error('[session] create failed', error)
-
-    return NextResponse.json({ message: 'Не удалось создать партию', detail }, { status: 500 })
+    return NextResponse.json({ message: 'е удалось создать партию' }, { status: 500 })
   }
 }
