@@ -147,18 +147,28 @@ export const HEROES: Hero[] = [
   },
 ]
 
-export const ALCOHOL_NOTE = 'Алкоголь наносит 1 ед. урона здоровью вместо 3.'
+export const ALCOHOL_NOTE = 'лкоголь наносит 1 ед. урона здоровью вместо 3.'
 
-const norm = (value: string) => value.trim().toLowerCase()
-
-export function heroById(id: string | null | undefined) {
-  if (!id) return null
-  const key = norm(id)
-  return HEROES.find((hero) => hero.id === key) ?? null
+function normalizeHeroReference(value: string): string {
+  return value.trim().toLowerCase()
 }
 
-export function heroByRef(ref: string | null | undefined) {
+export function heroById(id: string | null | undefined): Hero | null {
+  if (!id) return null
+
+  const normalizedId = normalizeHeroReference(id)
+
+  return HEROES.find((hero) => hero.id === normalizedId) ?? null
+}
+
+export function heroByRef(ref: string | null | undefined): Hero | null {
   if (!ref) return null
-  const key = norm(ref)
-  return HEROES.find((hero) => hero.id === key || norm(hero.name) === key) ?? null
+
+  const normalizedRef = normalizeHeroReference(ref)
+
+  return (
+    HEROES.find(
+      (hero) => hero.id === normalizedRef || normalizeHeroReference(hero.name) === normalizedRef,
+    ) ?? null
+  )
 }
