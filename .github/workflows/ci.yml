@@ -5,10 +5,18 @@ on:
     branches: [dev, main, mvp]
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   ci:
     name: lint · typecheck · test · coverage
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     services:
       postgres:
@@ -32,7 +40,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: '.nvmrc'
           cache: npm
 
       - name: Install
@@ -59,6 +67,7 @@ jobs:
         with:
           name: coverage
           path: coverage/
+          retention-days: 7
 
   gate:
     name: quality-gate
