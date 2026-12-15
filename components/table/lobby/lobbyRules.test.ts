@@ -96,6 +96,11 @@ suite('lobbyRules', () => {
     test('участники не массив — «Создатель», не падает', () => {
       assertEqual(creatorName({} as never), 'Создатель')
     })
+
+    test('создатель без имени — «Создатель»', () => {
+      const participants = [{ id: '1', role: 'CREATOR' }] as never
+      assertEqual(creatorName(participants), 'Создатель')
+    })
   })
 
   suite('validateLobby — проверка перед стартом', () => {
