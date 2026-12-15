@@ -40,11 +40,14 @@ export async function submitLobbyAdventure(
   slug: string,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   try {
-    const response = await fetch(`/api/session/${encodeURIComponent(code.trim())}/adventure`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, slug }),
-    })
+    const response = await fetch(
+      `/api/session/${encodeURIComponent(code.trim().toUpperCase())}/adventure`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, slug }),
+      },
+    )
 
     const data: unknown = await response.json().catch(() => null)
 
