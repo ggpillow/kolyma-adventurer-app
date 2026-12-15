@@ -15,6 +15,7 @@ const row = (key: string, discoveredBy: string | null): CraftRow => ({
   ingredients: [],
   discoveredBy,
 })
+
 suite('craftFilters', () => {
   suite('knownRecipes и hiddenRecipes', () => {
     test('пустой вход — пустые массивы', () => {
@@ -50,6 +51,13 @@ suite('craftFilters', () => {
     test('null — «0 из 16» (дефолт)', () => {
       assertEqual(recipeProgressLabel(null), '0 из 16')
     })
+
+    test('rows без total — дефолт 16', () => {
+      assertEqual(
+        recipeProgressLabel({ recipes: [row('a', 'Аня')], total: undefined as never, open: false }),
+        '1 из 16',
+      )
+    })
   })
 
   suite('toggleSelection', () => {
@@ -64,6 +72,12 @@ suite('craftFilters', () => {
     test('не превышает лимит', () => {
       const full = Array.from({ length: MAX_INGREDIENTS }, (_, i) => `r${i}`)
       assertDeepEqual(toggleSelection(full, 'extra'), full)
+    })
+
+    test('входной массив не мутируется', () => {
+      const source = ['wood']
+      toggleSelection(source, 'stone')
+      assertDeepEqual(source, ['wood'], 'входной массив изменён')
     })
   })
 })

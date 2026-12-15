@@ -1,10 +1,3 @@
-/**
- * Фильтрация и подсчёт рецептов — без React.
- *
- * Секрет модуля: что считается «известным рецептом» — наличие
- * `discoveredBy`. Компонент просит `known(rows)`, не `filter(...)`.
- */
-
 export type CraftRow = {
   key: string
   name: string
@@ -16,6 +9,8 @@ export type CraftRow = {
 export type CraftData = { recipes: CraftRow[]; total: number; open: boolean }
 
 export const MAX_INGREDIENTS = 3
+
+/** Число рецептов в игре, если сервер не прислал `total`. */
 export const DEFAULT_TOTAL = 16
 
 export function knownRecipes(rows: CraftData | null): CraftRow[] {
@@ -33,7 +28,6 @@ export function recipeProgressLabel(rows: CraftData | null): string {
   return `${knownRecipes(rows).length} из ${total}`
 }
 
-/** Добавить/убрать ресурс с учётом лимита MAX_INGREDIENTS */
 export function toggleSelection(current: string[], key: string, max = MAX_INGREDIENTS): string[] {
   if (current.includes(key)) return current.filter((item) => item !== key)
   if (current.length >= max) return current
