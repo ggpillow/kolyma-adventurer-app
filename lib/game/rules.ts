@@ -6,7 +6,12 @@ export const ACTIONS_PER_TURN = 2
 export const BACKPACK_BONUS = 3
 export const MAX_PLAYERS_PER_SESSION = 5
 
-/** Цвет тайла зависит от числа собранных привалов */
+/** Порог успешного броска: 5 и 6 на белом кубике */
+const SUCCESS_ROLL = 5
+
+/** Критический провал вне боя — травма */
+const CRITICAL_FAILURE_ROLL = 1
+
 export function tileColorFor(campsitesCollected: number): TileColor {
   if (campsitesCollected <= 0) return 'GREEN'
   if (campsitesCollected === 1) return 'YELLOW'
@@ -14,7 +19,6 @@ export function tileColorFor(campsitesCollected: number): TileColor {
   return 'RED'
 }
 
-/** Оранжевые и красные тайлы: только опасные враги */
 export function enemyDeckFor(color: TileColor): EnemyType {
   return color === 'ORANGE' || color === 'RED' ? 'DANGEROUS' : 'WEAK'
 }
@@ -48,9 +52,9 @@ export function clampEnergy(value: number, max: number): number {
 }
 
 /**
- * Бой: белый и чёрный кубик.
+ * Бой: белый кубик против чёрного.
  * Больше на белом — урон врагу, больше на чёрном — урон игроку.
- * Равные значения — силы равны.
+ * Равенство с учётом бонуса — никто не получает урона.
  */
 export function resolveAttack(input: { white: number; black: number; bonus?: number }): {
   damageToEnemy: number
@@ -69,12 +73,10 @@ export function resolveAttack(input: { white: number; black: number; bonus?: num
   return { damageToEnemy: 0, damageToCharacter: 0 }
 }
 
-/** Успех там, где по правилам нужно 5 или 6 */
 export function isSuccessRoll(die: number): boolean {
-  return die >= 5
+  return die >= SUCCESS_ROLL
 }
 
-/** Значение 1 вне боя — сразу травма */
 export function isCriticalFailureRoll(die: number): boolean {
-  return die === 1
+  return die === CRITICAL_FAILURE_ROLL
 }
