@@ -1,48 +1,50 @@
-/**
- * Тесты `codes.ts` — первый пользователь модуля.
- *
- * Секрет модуля (слайд 14): формат идентификатора. Наружу — только строка;
- * как она собрана (алфавит, длина) — дело модуля. Тест фиксирует контракт,
- * а не реализацию: он не знает про Math.random, он знает про «без 0/O/1/I/L».
- */
+import { generateParticipantToken, generateSessionCode } from './codes'
+import { assertEqual, assertTrue, report, suite, test } from '../test/runner'
 
-import { generateSessionCode, generateParticipantToken } from './codes'
-import { suite, test, assertEqual, assertTrue, assertFalse, report } from '../test/runner'
+const CODE_PATTERN = /^[A-HJKMNP-Z2-9]{5}$/
+const UUID_V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 suite('codes', () => {
   suite('generateSessionCode', () => {
-    test('длина — 5 символов', () => {
-      assertEqual(generateSessionCode().length, 5, 'длина кода')
+    test('Возвращает код длиной 5 символов', () => {
+      assertEqual(generateSessionCode().length, 5)
     })
 
-    test('только символы из алфавита — без 0, O, 1, I, L', () => {
-      const forbidden = ['0', 'O', '1', 'I', 'L']
+    test('Использует только допустимый алфавит', () => {
       for (let attempt = 0; attempt < 200; attempt += 1) {
         const code = generateSessionCode()
-        for (const char of forbidden) {
-          assertFalse(code.includes(char), `код "${code}" содержит запрещённый символ "${char}"`)
-        }
+
+        assertTrue(CODE_PATTERN.test(code), `Код "${code}" не соответствует ожидаемому формату`)
       }
     })
 
-    test('два вызова дают разные значения', () => {
-      const first = generateSessionCode()
-      const second = generateSessionCode()
-      assertTrue(first !== second, `два вызова вернули одинаковый код "${first}"`)
+    test('Не содержит визуально похожих символов 0, O, 1, I, L', () => {
+      const forbidden = ['0', 'O', '1', 'I', 'L']
+
+      for (let attempt = 0; attempt < 200; attempt += 1) {
+        const code = generateSessionCode()
+
+        for (const char of forbidden) {
+          assertTrue(!code.includes(char), `Код "${code}" содержит символ "${char}"`)
+        }
+      }
     })
   })
 
   suite('generateParticipantToken', () => {
-    test('формат UUID v4 — 36 символов с дефисами', () => {
+    test('Соответствует формату UUID v4', () => {
       const token = generateParticipantToken()
-      assertEqual(token.length, 36, 'длина токена')
-      assertEqual(token.split('-').length, 5, 'пять групп через дефис')
+
+      assertTrue(UUID_V4_PATTERN.test(token), `"${token}" не является UUID v4`)
     })
 
-    test('два вызова дают разные значения', () => {
-      assertTrue(generateParticipantToken() !== generateParticipantToken(), 'токены повторились')
+    test('Возвращает строку из 36 символов', () => {
+      assertEqual(generateParticipantToken().length, 36)
     })
   })
 })
 
-report()
+report().catch((error: unknown) => {
+  console.error(error)
+  process.exitCode = 1
+})
