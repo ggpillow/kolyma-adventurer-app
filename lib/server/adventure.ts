@@ -1,17 +1,25 @@
 import { prisma } from '@/lib/prisma'
 import { ADVENTURES } from '@/lib/content/adventures'
 
-const first = ADVENTURES[0]
-
 export async function resolveAdventure(slug: string) {
-  const found = await prisma.adventure.findUnique({ where: { slug } })
-  if (found) return found
+  const existingAdventure = await prisma.adventure.findUnique({
+    where: { slug },
+  })
 
-  const content = ADVENTURES.find((item) => item.slug === slug)
-  if (!content) return null
+  if (existingAdventure) {
+    return existingAdventure
+  }
+
+  const content = ADVENTURES.find((adventure) => adventure.slug === slug)
+
+  if (!content) {
+    return null
+  }
 
   return prisma.adventure.upsert({
-    where: { slug: content.slug },
+    where: {
+      slug: content.slug,
+    },
     update: {},
     create: {
       slug: content.slug,
@@ -25,13 +33,38 @@ export async function resolveAdventure(slug: string) {
   })
 }
 
-/** Приключение по умолчанию: партия создаётся раньше, чем выбран сюжет */
+/**
+ * Партия создаётся до окончательного выбора сюжета.
+ * Предпочтение отдаётся первому приключению каталога.
+ */
 export async function defaultAdventure() {
-  const rain = await prisma.adventure.findUnique({ where: { slug: first.slug } })
-  if (rain) return rain
+  const firstAdventure = ADVENTURES[0]
 
-  const any = await prisma.adventure.findFirst({ select: { id: true } })
-  if (any) return any
+  if (firstAdventure) {
+    const preferredAdventure = await prisma.adventure.findUnique({
+      where: {
+        slug: firstAdventure.slug,
+      },
+    })
 
-  return resolveAdventure(first.slug)
+    if (preferredAdventure) {
+      return preferredAdventure
+    }
+  }
+
+  const fallbackAdventure = await prisma.adventure.findFirst({
+    orderBy: {
+      slug: 'asc',
+    },
+  })
+
+  if (fallbackAdventure) {
+    return fallbackAdventure
+  }
+
+  if (!firstAdventure) {
+    return null
+  }
+
+  return resolveAdventure(firstAdventure.slug)
 }
