@@ -72,15 +72,20 @@ export function assertDeepEqual(actual: unknown, expected: unknown, hint?: strin
   deepStrictEqual(actual, expected, hint)
 }
 
-export function assertThrows(body: () => unknown, hint = 'Ожидалось исключение'): void {
-  throws(body, hint)
+/**
+ * Проверяет только факт исключения.
+ * Текст и тип ошибки не сверяются — контракт теста в поведении, а не в сообщении.
+ */
+export function assertThrows(body: () => unknown): void {
+  throws(body)
 }
 
-export async function assertRejects(
-  body: () => Promise<unknown>,
-  hint = 'Ожидалось отклонение Promise',
-): Promise<void> {
-  await rejects(body, hint)
+/**
+ * Проверяет только факт отклонения Promise.
+ * Причина отказа не сверяется — как и в `assertThrows`.
+ */
+export async function assertRejects(body: () => Promise<unknown>): Promise<void> {
+  await rejects(body)
 }
 
 async function runTest(testCase: TestCase): Promise<TestFailure | null> {
@@ -145,3 +150,13 @@ export async function report(): Promise<void> {
 
   printSummary(tests.length, failures.length)
 }
+
+/**
+ * Раннер сознательно минимален:
+ *
+ * - `assertThrows` и `assertRejects` не принимают matcher по ошибке —
+ *   сложная проверка делается напрямую через `node:assert.throws`
+ *   или `node:assert.rejects` в конкретном тесте;
+ * - повторный `report()` и регистрация теста после отчёта —
+ *   самозащита от ошибок автора теста, покрывать её нет смысла.
+ */

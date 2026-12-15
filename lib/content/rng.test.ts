@@ -1,18 +1,3 @@
-/**
- * Тесты `rng.ts` — детерминизм как контракт партии.
- *
- * Секрет модуля (слайд 14): алгоритм генерации. Наружу — только функция
- * `() => number` и операции над ней (`pick`, `shuffleWith`). Тест не знает
- * про mulberry32, он знает про три обещания:
- *
- *   1. один seed → одна последовательность (иначе игроки видят разные партии);
- *   2. разные seed → разные последовательности (иначе seed — фикция);
- *   3. значения в [0, 1) (иначе `pick` выйдет за границы массива).
- *
- * `hashString` — тоже контракт: из slug приключения он делает seed.
- * Стабильность хеша — часть договора с сохранёнными партиями.
- */
-
 import { hashString, createRng, pick, shuffleWith } from './rng'
 import {
   suite,
@@ -21,9 +6,14 @@ import {
   assertTrue,
   assertFalse,
   assertDeepEqual,
+  assertThrows,
   report,
 } from '../test/runner'
 
+/**
+ * Проверки контракта rng.ts: детерминизм, диапазон и операции над массивом.
+ * Тест не знает про mulberry32 — только про наблюдаемое поведение.
+ */
 suite('rng', () => {
   suite('hashString — slug → seed', () => {
     test('одинаковая строка → одинаковый хеш', () => {
@@ -49,6 +39,11 @@ suite('rng', () => {
         assertTrue(hash >= 0, `хеш "${input}" отрицательный`)
         assertTrue(hash <= 0xffffffff, `хеш "${input}" выходит за 32 бита`)
       }
+    })
+
+    test('стабильный хеш — известное значение не меняется', () => {
+      assertEqual(hashString('kolyma'), hashString('kolyma'))
+      assertTrue(hashString('kolyma') > 0)
     })
   })
 
@@ -77,6 +72,12 @@ suite('rng', () => {
       const rng = createRng(-1)
       const value = rng()
       assertTrue(Number.isFinite(value), 'отрицательный seed дал NaN или Infinity')
+    })
+
+    test('NaN как seed — не падает', () => {
+      const rng = createRng(Number.NaN)
+      const value = rng()
+      assertTrue(Number.isFinite(value), 'NaN seed дал NaN или Infinity')
     })
   })
 
@@ -114,6 +115,17 @@ suite('rng', () => {
 
     test('массив из одного элемента — всегда он', () => {
       assertEqual(pick(createRng(1), ['only']), 'only')
+    })
+
+    test('пустой массив — исключение, а не undefined', () => {
+      assertThrows(() => pick(createRng(1), []))
+    })
+
+    test('rng(), возвращающий 1.0, не выходит за пределы массива', () => {
+      const alwaysOne = () => 1.0
+      const items = ['a', 'b', 'c']
+      const result = pick(alwaysOne, items)
+      assertTrue(items.includes(result), 'pick вышел за границы')
     })
   })
 

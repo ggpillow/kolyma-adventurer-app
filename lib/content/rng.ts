@@ -1,6 +1,7 @@
 export type Rng = () => number
 
-export function hashString(input: string) {
+/** FNV-1a. Стабильность хеша — часть контракта с сохранёнными партиями. */
+export function hashString(input: string): number {
   let hash = 2166136261
   for (let index = 0; index < input.length; index += 1) {
     hash ^= input.charCodeAt(index)
@@ -9,7 +10,10 @@ export function hashString(input: string) {
   return hash >>> 0
 }
 
-// Один и тот же seed всегда даёт одну и ту же последовательность — у всех игроков одинаково
+/**
+ * mulberry32: быстрый детерминированный генератор.
+ * Один seed — одна последовательность у всех игроков партии.
+ */
 export function createRng(seed: number): Rng {
   let state = seed >>> 0
   return () => {
@@ -21,10 +25,17 @@ export function createRng(seed: number): Rng {
   }
 }
 
+/** Пустой список — исключение: возвращать undefined вместо T нельзя. */
 export function pick<T>(rng: Rng, items: readonly T[]): T {
-  return items[Math.floor(rng() * items.length)]
+  if (items.length === 0) {
+    throw new Error('pick: список пуст')
+  }
+
+  const index = Math.min(Math.floor(rng() * items.length), items.length - 1)
+  return items[index] as T
 }
 
+/** Перемешивание Фишера — Йейтса без потерь и без мутации источника. */
 export function shuffleWith<T>(rng: Rng, items: readonly T[]): T[] {
   const copy = [...items]
   for (let index = copy.length - 1; index > 0; index -= 1) {
