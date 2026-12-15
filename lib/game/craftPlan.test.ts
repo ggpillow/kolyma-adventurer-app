@@ -1,5 +1,5 @@
 import { planCraft, type HandCard, type Ingredient } from './craftPlan'
-import { suite, test, assertEqual, assertDeepEqual, assertTrue, report } from '../test/runner'
+import { suite, test, assertEqual, assertDeepEqual, report } from '../test/runner'
 
 const card = (id: string, resourceId: string | null): HandCard => ({ id, resourceId })
 
