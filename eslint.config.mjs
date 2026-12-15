@@ -11,6 +11,8 @@ const eslintConfig = defineConfig([
       'lib/**/*.{ts,tsx}',
       'components/**/*.{ts,tsx}',
       'shared/**/*.{ts,tsx}',
+      'prisma/**/*.ts',
+      'server.ts',
     ],
     rules: {
       complexity: ['error', 10],
