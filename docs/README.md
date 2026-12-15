@@ -1,128 +1,85 @@
 # Колыма. Приключение
-Настольная ролевая игра в браузере: партия на 1–5 игроков за одним столом
-(или по сети), с картой, крафтом, сокровищами и ветвящимся сюжетом.
 
-MVP-версия. Реализованы: создание партии, вход по коду, стол с ходами,
-крафт, сокровища, карта, легенды, завершение партии.
+Браузерное приложение для настольной ролевой игры на 1–5 участников.
+В MVP можно создать партию, подключиться по коду, выбрать персонажа
+и играть за общим столом с картой, крафтом и ветвящимся сюжетом.
 
-## Стек
-- **Next.js 16** (App Router) + **React 19**
-- **TypeScript** strict
-- **Prisma 7.10** + **PostgreSQL 17** (driver adapter `@prisma/adapter-pg`)
-- **Socket.IO** для realtime
-- **Tailwind CSS 4**
-- **ESLint 9** + **Prettier 3** + **husky** + **lint-staged**
-- **c8** для покрытия
-- **Docker Compose** для dev-окружения
+**Стек:** Node.js 24, Next.js 16, React 19, TypeScript strict, Tailwind CSS 4,
+Socket.IO, Prisma 7.10 с `@prisma/adapter-pg`, PostgreSQL 17.
 
-## Быстрый старт
-### Через Docker (рекомендуется)
+## Запуск через Docker
 
-```bash
-cp .env.example .env
-docker compose up -d
+Нужны Node.js 24, npm и Docker Compose v2. При первом запуске из PowerShell:
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+npm ci
+npm run db:generate
+docker compose up -d --wait db
 ```
-Приложение — на http://localhost:3000, БД — на 127.0.0.1:5432
 
-Где что лежит
-app/            — страницы Next.js (App Router) и API-роуты
-components/     — React-компоненты
-lib/game/       — бизнес-логика игры (правила, ходы, крафт, карта)
-lib/content/    — статические данные (параграфы, персонажи, бестиарий)
-lib/db/         — адаптер Prisma (изоляция драйвера БД)
-lib/server/     — серверные утилиты
-prisma/         — схема, миграции, seed
-shared/         — типы, общие для клиента и сервера
-scripts/        — вспомогательные скрипты (db-up.ps1)
+Для новой базы выполни с хоста `npx prisma migrate deploy`, если в репозитории
+есть миграции. Если миграций нет, выполни `npx prisma db push`.
+В `.env` адрес PostgreSQL для команд с хоста — `127.0.0.1:5432`.
+В контейнере приложения Compose задаёт `db:5432`.
 
-Дерево сгруппировано по слоям стека, а не по доменам игры — признанный долг (R-04 в REVIEW.md), к переносу при переходе к бете.
+После подготовки схемы:
 
-## Скрипты
+```powershell
+npm run db:seed
+docker compose up -d --build
+```
 
-| Команда | Что делает |
-|---|---|
-| `npm run dev` | dev-сервер (tsx watch) |
-| `npm run build` | `next build` |
-| `npm start` | прод-сервер |
-| `npm run lint` | `eslint .` (0 errors, 0 warnings) |
-| `npm run typecheck` | `tsc --noEmit` (0 errors) |
-| `npm run format` | `prettier --write .` |
-| `npm run format:check` | проверка форматирования (для CI) |
-| `npm test` | `npx tsx lib/game/seats.test.ts` |
-| `npm run test:coverage` | тест + покрытие через `c8` |
-| `npm run db:migrate` | `prisma migrate dev` |
-| `npm run db:generate` | `prisma generate` |
-| `npm run db:seed` | `prisma db seed` (идемпотентен) |
-| `npm run db:studio` | Prisma Studio |
+Открой [http://localhost:3000](http://localhost:3000). Один сервер запускает
+фронтенд, HTTP API и Socket.IO. Prisma Client генерируется на хосте
+в `app/generated/prisma`.
 
+Для проверки выполни `docker compose ps`, открой `/api/health?deep=1`
+и создай тестовую партию. Ответ `db: "up"` подтверждает соединение с БД,
+а создание партии проверяет, что схема и игровые данные доступны.
 
-## Соглашения
-### Стиль и типы
-- `tsc --noEmit` → **0 errors** обязателен для merge.
-- `eslint .` → **0 errors, 0 warnings** обязателен для merge.
-- `prettier --check .` → код отформатирован.
+Для повторного запуска достаточно `docker compose up -d`. Остановка через
+`docker compose down` сохраняет данные. Флаг `-v` удаляет том PostgreSQL.
+Seed предназначен для новой базы разработки. Повторный запуск пересоздаёт
+часть справочников и демонстрационное приключение. [1]
 
-### Сложность
-Правило `complexity: ["warn", 10]` в `eslint.config.mjs`. **Цель — 0
-функций >10.** На `mvp` было 20, сейчас 0. Новая функция >10 — блокирующий
-комментарий в PR.
+## Архитектура и качество кода
 
-### Именование
-- Файлы: `kebab-case.ts`, компоненты — `PascalCase.tsx`.
-- Функции: глагол + существительное (`buildCharacterView`, `collectSeats`).
-- Константы: `SCREAMING_SNAKE_CASE` (`MAX_PLAYERS_PER_SESSION`).
+- `server.ts` обслуживает HTTP и Socket.IO. Страницы и API лежат в `app/`,
+  React-компоненты — в `components/`.
+- `lib/game/` содержит правила игры. Например, `collectSeats` вынесена
+  в модуль, который можно тестировать без Next.js и БД.
+- `lib/db/adapter.ts` изолирует создание адаптера PostgreSQL.
+  Схема и начальные данные находятся в `prisma/`.
 
-### Коммиты
-Conventional Commits: `feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `test:`.
+Цикломатическая сложность Маккейба для связного графа потока управления
+с одним входом и выходом считается по формуле **M = E − N + 2**, где
+**E** — число рёбер, а **N** — число узлов. В проекте её оценивает
+правило ESLint `complexity` с порогом 10. По контрольному замеру число
+функций выше порога снизилось с **20 до 0**. Правило настроено как `warn`.
+Методика измерений приведена в [ANALYSIS.md](ANALYSIS.md). [2][3]
 
-Один коммит — одна логическая правка. Атомарность важнее размера: лучше
-два маленьких, чем один большой.
+## Проверки перед push
 
-### Финальный прогон перед push
-```bash
+```powershell
 npm run format:check
 npm run typecheck
 npm run lint
 npm run test:coverage
 ```
 
-⚠ **Сид только для dev.** `npx prisma db seed`:
+Husky запускает lint-staged перед коммитом. В GitHub Actions настроены
+те же четыре проверки, публикация отчёта о покрытии и задача `quality-gate`.
+Блокировку слияния задаёт обязательная проверка в настройках ветки GitHub.
 
-- удаляет справочники (`resource`, `item`, `treasure`, `recipe`) через
-  `deleteMany` в порядке «дочерние → родительские»;
-- `adventure` с slug `demo` удаляется каскадно;
-- персонажи (`Character`) — `upsert` по `name`, не удаляются (FK из
-  `CharacterState`).
+## Известное ограничение
 
-Никогда не запускай на рабочей базе.
-
-Сид идемпотентен: повторный запуск проходит, `P2002` и `P2003` не падают
-(см. `REVIEW.md`, R-01a / R-01b).
-
-
-## CI / Quality Gate
-`.github/workflows/ci.yml` прогоняет на каждом push и PR:
-
-1. `npm ci`
-2. `npx prisma generate`
-3. `npm run format:check`
-4. `npm run typecheck`
-5. `npm run lint`
-6. `npm run test:coverage`
-7. upload `coverage/` как artifact
-
-Ветки `main` и `dev` защищены: merge блокируется, если `ci` или
-`quality-gate` — красный (Settings → Branches → Branch protection rules).
-
-Job `quality-gate` — сводный: зависит от `ci` через `needs: ci`. Он нужен,
-чтобы в branch protection выбрать **один** статус «всё зелёное», а не
-перечислять пять шагов по отдельности.
-
+При добавлении игрока организатором через «Игрок на этом устройстве»
+наблюдался HTTP 400. Самостоятельное подключение игрока по коду партии
+работает в проверенном сценарии. Причина ошибки пока не установлена.
 
 ## Документация
-| Файл | Что |
-|---|---|
-| `ANALYSIS.md` | метрики до/после, инцидент R-00, архитектурные компромиссы |
-| `REVIEW.md` | 12 замечаний code review, статусы, приоритеты |
-| `REFACTORING.md` | что и почему изменено, история коммитов |
-| `README.md` | этот файл |
+
+- [REVIEW.md](REVIEW.md) — замечания ревью, приоритеты и технический долг.
+- [ANALYSIS.md](ANALYSIS.md) — метрики и архитектурные компромиссы.
+- [REFACTORING.md](REFACTORING.md) — изменения и сравнение «было → стало».
