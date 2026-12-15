@@ -1,6 +1,6 @@
 import { prisma } from '../prisma'
-import { GameError } from './errors'
 import { generateParticipantToken, generateSessionCode } from './codes'
+import { GameError } from './errors'
 
 const MAX_CODE_ATTEMPTS = 10
 
@@ -62,8 +62,8 @@ export async function joinSession(input: { code: string; name: string }) {
     throw new GameError('SESSION_NOT_FOUND', 'Партия с таким кодом не найдена', 404)
   }
 
-  if (session.status !== 'LOBBY' && session.participants.length >= session.adventure.maxPlayers) {
-    throw new GameError('SESSION_FULL', 'В партии уже максимум игроков', 409)
+  if (session.status !== 'LOBBY') {
+    throw new GameError('INVALID_INPUT', 'Войти в партию можно только до её начала', 409)
   }
 
   if (session.participants.length >= session.adventure.maxPlayers) {
@@ -103,7 +103,6 @@ export async function joinSession(input: { code: string; name: string }) {
   return { participant, token }
 }
 
-/** Начать партию: проверяем минимум игроков, переводим в PLAYING */
 export async function startSession(input: { sessionCode: string; actorId: string }) {
   const session = await prisma.session.findUnique({
     where: { code: input.sessionCode.toUpperCase() },
@@ -114,7 +113,8 @@ export async function startSession(input: { sessionCode: string; actorId: string
     throw new GameError('SESSION_NOT_FOUND', 'Партия не найдена', 404)
   }
 
-  const actor = session.participants.find((p) => p.id === input.actorId)
+  const actor = session.participants.find((participant) => participant.id === input.actorId)
+
   if (!actor) {
     throw new GameError('NOT_A_PARTICIPANT', 'Участник не найден', 404)
   }
@@ -123,18 +123,25 @@ export async function startSession(input: { sessionCode: string; actorId: string
     throw new GameError('NOT_A_PARTICIPANT', 'Начать партию может создатель', 403)
   }
 
-  if (session.participants.length < session.adventure.minPlayers) {
-    throw new GameError(
-      'SESSION_NOT_STARTED',
-      `Нужно минимум ${session.adventure.minPlayers} игроков`,
-      409,
-    )
+  if (session.status !== 'LOBBY') {
+    throw new GameError('SESSION_NOT_STARTED', 'Партия уже началась или завершена', 409)
   }
 
-  return prisma.session.update({
-    where: { id: session.id },
+  const minimumPlayers = session.adventure.minPlayers
+  if (session.participants.length < minimumPlayers) {
+    throw new GameError('SESSION_NOT_STARTED', `Нужно минимум ${minimumPlayers} игроков`, 409)
+  }
+
+  const [startedSession] = await prisma.session.updateManyAndReturn({
+    where: { id: session.id, status: 'LOBBY' },
     data: { status: 'PLAYING', round: 1, phase: 'ADVENTURE' },
   })
+
+  if (!startedSession) {
+    throw new GameError('SESSION_NOT_STARTED', 'Состояние партии изменилось', 409)
+  }
+
+  return startedSession
 }
 
 export async function finishSession(input: {
