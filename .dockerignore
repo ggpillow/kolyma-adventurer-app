@@ -1,0 +1,16 @@
+@"
+node_modules
+.next
+.git
+coverage
+*.log
+.env
+.env.*
+!.env.example
+Dockerfile
+docker-compose.yml
+README.md
+REVIEW.md
+ANALYSIS.md
+REFACTORING.md
+"@ | Set-Content .dockerignore -NoNewline

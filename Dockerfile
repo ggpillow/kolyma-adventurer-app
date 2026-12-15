@@ -1,17 +1,16 @@
-FROM node:20-alpine AS base
+FROM node:24-alpine
+
 WORKDIR /app
+
+RUN apk add --no-cache wget
+
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# зависимости
 COPY package*.json ./
-RUN npm ci
+RUN npm ci --ignore-scripts
 
-# prisma client
-COPY prisma ./prisma
-RUN npx prisma generate
-
-# исходники
 COPY . .
 
 EXPOSE 3000
+
 CMD ["npm", "run", "dev"]
